@@ -295,12 +295,39 @@ a:focus {
   border-bottom: var(--header-border);
 }
 
-.global-header--with-switcher {
+.global-header--with-controls {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: var(--spacing-4);
   flex-wrap: wrap;
+}
+
+.header-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-3);
+}
+
+.sidebar-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--spacing-1) var(--spacing-2);
+  border: var(--border-width) solid var(--color-accent);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-surface);
+  color: var(--color-heading);
+  box-shadow: var(--shadow-card);
+  cursor: pointer;
+  transition: border-color 120ms ease, background-color 120ms ease, color 120ms ease;
+}
+
+.sidebar-toggle:hover,
+.sidebar-toggle:focus {
+  border-color: var(--color-primary);
+  background-color: var(--color-surface-hover);
+  color: var(--color-primary);
 }
 
 .theme-switcher {
@@ -513,6 +540,21 @@ ol > li:last-child .post-list-item {
   margin: var(--spacing-0) var(--spacing-0) var(--spacing-4) var(--spacing-0);
 }
 
+.sidebar-title-link {
+  color: inherit;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  transition: color 120ms ease;
+}
+
+.sidebar-title-link:hover,
+.sidebar-title-link:focus {
+  color: var(--color-primary);
+  text-decoration: none;
+}
+
 .sidebar-post-list {
   list-style: none;
   margin: var(--spacing-0);
@@ -584,6 +626,11 @@ ol > li:last-child .post-list-item {
   text-decoration: none;
 }
 
+.sidebar-more-button {
+  cursor: pointer;
+  appearance: none;
+}
+
 .sidebar-link-list {
   display: flex;
   flex-direction: column;
@@ -624,6 +671,21 @@ ol > li:last-child .post-list-item {
   color: var(--color-text-light);
   line-height: 1.4;
   font-family: var(--font-body);
+}
+
+[data-sidebar-hidden="true"] .global-wrapper--with-sidebar {
+  max-width: var(--maxWidth-wrapper);
+}
+
+[data-sidebar-hidden="true"] .global-wrapper--with-sidebar .site-body,
+[data-sidebar-hidden="true"] .global-wrapper--with-sidebar[data-sidebar-position="right"] .site-body {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: "main";
+  gap: 0;
+}
+
+[data-sidebar-hidden="true"] .global-wrapper--with-sidebar .site-sidebar {
+  display: none;
 }
 
 /* Media queries */

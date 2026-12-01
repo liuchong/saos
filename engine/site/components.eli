@@ -12,6 +12,8 @@
   (import "../ui/element.eli" h h-keyed fragment fragment-keyed)
   (import "./themes.eli" theme-label theme-storage-key)
 
+  (defconst sidebar-storage-key "saos-sidebar-hidden")
+
   ;; ------------------------------------------------------------------- seo
 
   (defun Seo (props)
@@ -74,23 +76,14 @@
          (external-url? href)
          (not (= (js-call href :charAt 0) "#"))))
 
-  (defun visible-recent-posts (recent-posts limit)
-    (if (not (and (array? recent-posts) (> (get recent-posts :length) 0) (> limit 0)))
-        (js-array)
-      (js-call recent-posts :slice 0 limit)))
+  (defun has-tail-link? (section pathname)
+    (let ((end-label (get section :endLabel))
+          (end-href (get section :endHref)))
+      (and (truthy? end-label)
+           (truthy? end-href)
+           (not (= end-href pathname)))))
 
-  (defun visible-sidebar-links (section)
-    (if (or (not (truthy? section)) (= section false))
-        (js-array)
-      (let ((items (get section :items))
-            (limit (get section :limit)))
-        (if (not (array? items))
-            (js-array)
-          (if (nil? limit)
-              items
-            (js-call items :slice 0 limit))))))
-
-  (defun has-sidebar-content? (site recent-posts)
+  (defun has-sidebar-content? (site recent-posts pathname)
     (let* ((sidebar (if (truthy? site) (get site :sidebar) nil))
            (sections (if (truthy? sidebar) (get sidebar :sections) nil))
            (found false))
@@ -98,25 +91,63 @@
         (let ((index 0))
           (while (and (< index (get sections :length)) (not found))
             (let* ((section (js-nth index sections))
-                   (section-type (if (truthy? section) (get section :type) nil)))
-              (cond
-                ((= section-type "recent-posts")
-                 (when (> (get (visible-recent-posts recent-posts (get section :limit)) :length) 0)
-                   (setq found t)))
-                ((= section-type "links")
-                 (when (> (get (visible-sidebar-links section) :length) 0)
-                   (setq found t)))))
+                   (section-type (if (truthy? section) (get section :type) nil))
+                   (limit (if (truthy? section) (or-value (get section :limit) 0) 0)))
+              (when (> limit 0)
+                (cond
+                  ((= section-type "recent-posts")
+                   (when (or (and (array? recent-posts) (> (get recent-posts :length) 0))
+                             (has-tail-link? section pathname))
+                     (setq found t)))
+                  ((= section-type "links")
+                   (when (or (and (array? (get section :items)) (> (get (get section :items) :length) 0))
+                             (has-tail-link? section pathname))
+                     (setq found t))))))
             (setq index (1+ index)))))
       found))
 
-  (defun render-recent-posts-section (section key pathname recent-posts base-path)
-    (let ((items (visible-recent-posts recent-posts (get section :limit))))
-      (if (= (get items :length) 0)
+  (defun render-section-title (title title-href base-path)
+    (if (truthy? title-href)
+        (let ((link-props (js-object
+                            :className "sidebar-title-link"
+                            :href (with-base-path title-href base-path))))
+          (when (external-web-url? title-href)
+            (put link-props :target "_blank")
+            (put link-props :rel "noreferrer"))
+          (h "h2" (js-object :className "sidebar-title") (h "a" link-props title)))
+      (h "h2" (js-object :className "sidebar-title") title)))
+
+  (defun render-end-link (section pathname base-path)
+    (if (not (has-tail-link? section pathname))
+        nil
+      (let* ((end-href (get section :endHref))
+             (end-props (js-object
+                          :className "sidebar-more sidebar-end-link"
+                          :href (with-base-path end-href base-path))))
+        (when (external-web-url? end-href)
+          (put end-props :target "_blank")
+          (put end-props :rel "noreferrer"))
+        (h "a" end-props (get section :endLabel)))))
+
+  (defun RecentPostsSection (props)
+    (let* ((section (get props :section))
+           (pathname (get props :pathname))
+           (recent-posts (get props :recentPosts))
+           (base-path (get props :basePath))
+           (step (or-value (get section :limit) 5))
+           (state (useState step))
+           (visible-count (js-nth 0 state))
+           (set-visible-count (js-nth 1 state))
+           (all-posts (if (array? recent-posts) recent-posts (js-array)))
+           (visible-posts (if (> step 0) (js-call all-posts :slice 0 visible-count) (js-array)))
+           (has-more (< visible-count (get all-posts :length)))
+           (end-link (render-end-link section pathname base-path)))
+      (if (and (= (get visible-posts :length) 0) (nil? end-link))
           nil
         (let ((list-items (js-array))
               (rp-index 0))
-          (while (< rp-index (get items :length))
-            (let* ((item (js-nth rp-index items))
+          (while (< rp-index (get visible-posts :length))
+            (let* ((item (js-nth rp-index visible-posts))
                    (slug (get item :slug))
                    (is-active (= slug pathname))
                    (link-props (js-object
@@ -136,26 +167,39 @@
                                    (h "span" (js-object :className "sidebar-post-title") (get item :title))
                                    (h "small" (js-object :className "sidebar-post-date") (get item :date))))))
             (setq rp-index (1+ rp-index)))
-          (h-keyed "section"
-                   (js-object :className "sidebar-section sidebar-recent-posts")
-                   key
-                   (h "h2" (js-object :className "sidebar-title") (get section :title))
+          (let ((action-node
+                  (if (and has-more (truthy? (get section :moreLabel)))
+                      (h "button"
+                         (js-object
+                           :type "button"
+                           :className "sidebar-more sidebar-more-button"
+                           :onClick (lambda () (funcall set-visible-count (+ visible-count step))))
+                         (get section :moreLabel))
+                    end-link)))
+            (h "section"
+               (js-object :className "sidebar-section sidebar-recent-posts")
+               (render-section-title (get section :title) (get section :titleHref) base-path)
+               (if (> (get list-items :length) 0)
                    (h "ul" (js-object :className "sidebar-post-list") list-items)
-                   (if (and (truthy? (get section :moreLabel)) (truthy? (get section :moreHref)))
-                       (h "a"
-                          (js-object
-                            :className "sidebar-more"
-                            :href (with-base-path (get section :moreHref) base-path))
-                          (get section :moreLabel))
-                     nil))))))
+                 nil)
+               action-node))))))
 
-  (defun render-links-section (section key base-path)
-    (let ((visible-links (visible-sidebar-links section)))
-      (if (= (get visible-links :length) 0)
+  (defun LinksSection (props)
+    (let* ((section (get props :section))
+           (pathname (get props :pathname))
+           (base-path (get props :basePath))
+           (step (or-value (get section :limit) 5))
+           (state (useState step))
+           (visible-count (js-nth 0 state))
+           (set-visible-count (js-nth 1 state))
+           (all-items (if (array? (get section :items)) (get section :items) (js-array)))
+           (visible-links (if (> step 0) (js-call all-items :slice 0 visible-count) (js-array)))
+           (has-more (< visible-count (get all-items :length)))
+           (end-link (render-end-link section pathname base-path)))
+      (if (and (= (get visible-links :length) 0) (nil? end-link))
           nil
         (let ((link-buttons (js-array))
-              (lk-index 0)
-              (more-href (get section :moreHref)))
+              (lk-index 0))
           (while (< lk-index (get visible-links :length))
             (let* ((item (js-nth lk-index visible-links))
                    (href (get item :href))
@@ -175,20 +219,22 @@
                                     (h "span" (js-object :className "sidebar-link-description") (get item :description))
                                   nil))))
             (setq lk-index (1+ lk-index)))
-          (h-keyed "section"
-                   (js-object :className "sidebar-section sidebar-links")
-                   key
-                   (h "h2" (js-object :className "sidebar-title") (get section :title))
+          (let ((action-node
+                  (if (and has-more (truthy? (get section :moreLabel)))
+                      (h "button"
+                         (js-object
+                           :type "button"
+                           :className "sidebar-more sidebar-more-button"
+                           :onClick (lambda () (funcall set-visible-count (+ visible-count step))))
+                         (get section :moreLabel))
+                    end-link)))
+            (h "section"
+               (js-object :className "sidebar-section sidebar-links")
+               (render-section-title (get section :title) (get section :titleHref) base-path)
+               (if (> (get link-buttons :length) 0)
                    (h "div" (js-object :className "sidebar-link-list") link-buttons)
-                   (if (and (truthy? (get section :moreLabel)) (truthy? more-href))
-                       (let ((more-props (js-object
-                                           :className "sidebar-more"
-                                           :href (with-base-path more-href base-path))))
-                         (when (external-web-url? more-href)
-                           (put more-props :target "_blank")
-                           (put more-props :rel "noreferrer"))
-                         (h "a" more-props (get section :moreLabel)))
-                     nil))))))
+                 nil)
+               action-node))))))
 
   (defun Sidebar (props)
     (let* ((site (get props :site))
@@ -207,9 +253,20 @@
                    (key (str index "-" section-type "-" (or-value (get section :title) "")))
                    (node (cond
                            ((= section-type "recent-posts")
-                            (render-recent-posts-section section key pathname recent-posts base-path))
+                            (h-keyed RecentPostsSection
+                                     (js-object
+                                       :section section
+                                       :pathname pathname
+                                       :recentPosts recent-posts
+                                       :basePath base-path)
+                                     key))
                            ((= section-type "links")
-                            (render-links-section section key base-path))
+                            (h-keyed LinksSection
+                                     (js-object
+                                       :section section
+                                       :pathname pathname
+                                       :basePath base-path)
+                                     key))
                            (t nil))))
               (when (truthy? node)
                 (js-call rendered :push node)))
@@ -217,8 +274,25 @@
           (if (= (get rendered :length) 0)
               nil
             (h "aside"
-               (js-object :className "site-sidebar" :aria-label "Sidebar")
+               (js-object :id "saos-sidebar" :className "site-sidebar" :aria-label "Sidebar")
                rendered))))))
+
+  (defun SidebarToggle (props)
+    (let* ((hidden (get props :hidden))
+           (label (if hidden "Show sidebar" "Hide sidebar")))
+      (h "button"
+         (js-object
+           :type "button"
+           :className "sidebar-toggle"
+           :aria-label label
+           :aria-expanded (not hidden)
+           :aria-controls "saos-sidebar"
+           :title label
+           :onClick (get props :onToggle))
+         (h "svg"
+            (js-object :width 16 :height 16 :viewBox "0 0 16 16" :fill "none" :aria-hidden "true")
+            (h "rect" (js-object :x 1.5 :y 2.5 :width 13 :height 11 :rx 2 :stroke "currentColor" :strokeWidth 1.4))
+            (h "line" (js-object :x1 6 :y1 2.5 :x2 6 :y2 13.5 :stroke "currentColor" :strokeWidth 1.4))))))
 
   ;; ---------------------------------------------------------- theme switcher
 
@@ -290,78 +364,113 @@
            (site (get props :site))
            (title (get props :title))
            (recent-posts (get props :recentPosts))
-           (has-sidebar (has-sidebar-content? site recent-posts))
+           (is-root (= pathname "/"))
            (sidebar (if (truthy? site) (get site :sidebar) nil))
+           (hide-on-home (and is-root (truthy? sidebar) (= (get sidebar :hideOnHome) t)))
+           (has-sidebar (and (not hide-on-home) (has-sidebar-content? site recent-posts pathname)))
+           (collapsible (and has-sidebar (= (get sidebar :collapsible) t)))
            (sidebar-pos (if has-sidebar (or-value (get sidebar :position) "auto") "auto"))
            (sidebar-div (if has-sidebar (get sidebar :divider) nil))
            (theme (if (truthy? site) (get site :theme) nil))
            (has-switcher (and (truthy? theme)
                               (array? (get theme :switcher))
                               (> (get (get theme :switcher) :length) 0)))
-           (is-root (= pathname "/"))
-           (home-url (with-base-path "/" (get site :basePath)))
-           (header (if is-root
-                       (h "h1" (js-object :className "main-heading")
-                          (h "a" (js-object :href home-url) title))
-                     (h "a" (js-object :className "header-link-home" :href home-url) title)))
-           (links (footer-links site))
-           (credits (js-array))
-           (credit-index 0))
-      (while (< credit-index (get links :length))
-        (let ((link (js-nth credit-index links)))
-          (js-call credits
-                   :push
-                   (fragment-keyed
-                     (str (get link :href) "-" (get link :label))
-                     (if (= credit-index 0) " " " and ")
-                     (h "a" (js-object :href (get link :href)) (get link :label)))))
-        (setq credit-index (1+ credit-index)))
-      (let ((footer-node
-              (if (not (= (get site :footer) false))
-                  (let ((credits-line (js-array)))
-                    ;; The copyright line and the credits are siblings, not a
-                    ;; nested list, which is what the markup they replace says.
-                    (js-call credits-line :push "© ")
-                    (js-call credits-line
-                             :push
-                             (js-call (js* "new Date()") :getFullYear))
-                    (js-call credits-line :push ", Built with")
-                    (let ((line-index 0))
-                      (while (< line-index (get credits :length))
-                        (js-call credits-line :push (js-nth line-index credits))
-                        (setq line-index (1+ line-index))))
-                    (h "footer" nil credits-line))
-                nil))
-            (header-node
-              (if has-switcher
-                  (h "header"
-                     (js-object :className "global-header global-header--with-switcher")
-                     header
-                     (h ThemeSwitcher (js-object :theme theme)))
-                (h "header" (js-object :className "global-header") header)))
-            (body-node
-              (if has-sidebar
-                  (h "div"
-                     (js-object :className "site-body")
-                     (h "main" nil (get props :children))
-                     (h Sidebar (js-object :site site :pathname pathname :recentPosts recent-posts)))
-                (h "main" nil (get props :children))))
-            (wrapper-props
-              (js-object
-                :className (if has-sidebar "global-wrapper global-wrapper--with-sidebar" "global-wrapper")
-                :data-is-root-path is-root)))
-        (when has-sidebar
-          (cond
-            ((= sidebar-pos "left") (put wrapper-props :data-sidebar-position "left"))
-            ((= sidebar-pos "right") (put wrapper-props :data-sidebar-position "right")))
-          (cond
-            ((= sidebar-div t) (put wrapper-props :data-sidebar-divider "true"))
-            ((= sidebar-div false) (put wrapper-props :data-sidebar-divider "false"))))
-        (h "div"
-           wrapper-props
-           header-node
-           body-node
-           footer-node))))
+           (sidebar-state (useState false))
+           (sidebar-hidden (js-nth 0 sidebar-state))
+           (set-sidebar-hidden (js-nth 1 sidebar-state)))
+      (useEffect
+        (lambda ()
+          (when collapsible
+            ((js* "((cb) => { try { cb(); } catch (_) {} })")
+             (lambda ()
+               (when (= (js-call (js* "localStorage") :getItem sidebar-storage-key) "true")
+                 (js-call (get (js* "document") :documentElement) :setAttribute "data-sidebar-hidden" "true")
+                 (funcall set-sidebar-hidden t)))))
+          (js* "undefined"))
+        (js-array collapsible))
+      (let* ((toggle-sidebar
+               (lambda ()
+                 (let ((next-hidden (not sidebar-hidden)))
+                   (funcall set-sidebar-hidden next-hidden)
+                   (if next-hidden
+                       (js-call (get (js* "document") :documentElement) :setAttribute "data-sidebar-hidden" "true")
+                     (js-call (get (js* "document") :documentElement) :removeAttribute "data-sidebar-hidden"))
+                   ((js* "((cb) => { try { cb(); } catch (_) {} })")
+                    (lambda ()
+                      (js-call (js* "localStorage")
+                               :setItem
+                               sidebar-storage-key
+                               (if next-hidden "true" "false")))))))
+             (home-url (with-base-path "/" (get site :basePath)))
+             (header (if is-root
+                         (h "h1" (js-object :className "main-heading")
+                            (h "a" (js-object :href home-url) title))
+                       (h "a" (js-object :className "header-link-home" :href home-url) title)))
+             (links (footer-links site))
+             (credits (js-array))
+             (credit-index 0))
+        (while (< credit-index (get links :length))
+          (let ((link (js-nth credit-index links)))
+            (js-call credits
+                     :push
+                     (fragment-keyed
+                       (str (get link :href) "-" (get link :label))
+                       (if (= credit-index 0) " " " and ")
+                       (h "a" (js-object :href (get link :href)) (get link :label)))))
+          (setq credit-index (1+ credit-index)))
+        (let ((footer-node
+                (if (not (= (get site :footer) false))
+                    (let ((credits-line (js-array)))
+                      ;; The copyright line and the credits are siblings, not a
+                      ;; nested list, which is what the markup they replace says.
+                      (js-call credits-line :push "© ")
+                      (js-call credits-line
+                               :push
+                               (js-call (js* "new Date()") :getFullYear))
+                      (js-call credits-line :push ", Built with")
+                      (let ((line-index 0))
+                        (while (< line-index (get credits :length))
+                          (js-call credits-line :push (js-nth line-index credits))
+                          (setq line-index (1+ line-index))))
+                      (h "footer" nil credits-line))
+                  nil))
+              (header-node
+                (if (or has-switcher collapsible)
+                    (h "header"
+                       (js-object :className "global-header global-header--with-controls")
+                       header
+                       (h "div"
+                          (js-object :className "header-controls")
+                          (if collapsible
+                              (h SidebarToggle (js-object :hidden sidebar-hidden :onToggle toggle-sidebar))
+                            nil)
+                          (if has-switcher
+                              (h ThemeSwitcher (js-object :theme theme))
+                            nil)))
+                  (h "header" (js-object :className "global-header") header)))
+              (body-node
+                (if has-sidebar
+                    (h "div"
+                       (js-object :className "site-body")
+                       (h "main" nil (get props :children))
+                       (h Sidebar (js-object :site site :pathname pathname :recentPosts recent-posts)))
+                  (h "main" nil (get props :children))))
+              (wrapper-props
+                (js-object
+                  :className (if has-sidebar "global-wrapper global-wrapper--with-sidebar" "global-wrapper")
+                  :data-is-root-path is-root)))
+          (when has-sidebar
+            (cond
+              ((= sidebar-pos "left") (put wrapper-props :data-sidebar-position "left"))
+              ((= sidebar-pos "right") (put wrapper-props :data-sidebar-position "right")))
+            (cond
+              ((= sidebar-div t) (put wrapper-props :data-sidebar-divider "true"))
+              ((= sidebar-div false) (put wrapper-props :data-sidebar-divider "false"))))
+          (h "div"
+             wrapper-props
+             header-node
+             body-node
+             footer-node)))))
 
   ;; -------------------------------------------------------------- comments
 
@@ -412,4 +521,4 @@
         (js-array config))
       (if enabled (h "div" (js-object :ref holder)) nil)))
 
-  (export Seo Bio Layout Sidebar ThemeSwitcher GiscusComments))
+  (export Seo Bio Layout Sidebar SidebarToggle ThemeSwitcher GiscusComments))

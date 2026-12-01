@@ -420,3 +420,15 @@
     padding: var(--spacing-8) var(--sidebar-card-pad) var(--sidebar-card-pad);
   }
 }
+
+[data-sidebar-hidden="true"]:is([data-theme="paper"], [data-theme="midnight"], [data-theme="forest"], [data-theme="sunset"], [data-theme="obsidian"])
+  .global-wrapper--with-sidebar:not([data-sidebar-position="left"])
+  .site-body {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: "main";
+  gap: 0;
+}
+
+[data-sidebar-hidden="true"] .global-wrapper--with-sidebar .site-sidebar {
+  display: none;
+}

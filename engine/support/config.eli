@@ -74,9 +74,11 @@
         (js-object
           :type "recent-posts"
           :title (or-value (get raw :title) "Recent Posts")
+          :titleHref (optional-label raw "titleHref" "")
           :limit limit
           :moreLabel (optional-label raw "moreLabel" "More")
-          :moreHref (optional-label raw "moreHref" "/")))))
+          :endLabel (optional-label raw "endLabel" "")
+          :endHref (optional-label raw "endHref" "")))))
 
   (defun normalize-sidebar-link-items (raw-items)
     (let ((items (js-array)))
@@ -98,16 +100,22 @@
 
   (defun normalize-links-section (raw)
     (let* ((raw-limit (get raw :limit))
-           (limit (if (funcall valid-limit? raw-limit) raw-limit nil))
-           (items (normalize-sidebar-link-items (get raw :items))))
-      (if (or (= (get items :length) 0) (= limit 0))
+           (limit (if (funcall valid-limit? raw-limit) raw-limit 5))
+           (items (normalize-sidebar-link-items (get raw :items)))
+           (title-href (optional-label raw "titleHref" ""))
+           (end-label (optional-label raw "endLabel" ""))
+           (end-href (optional-label raw "endHref" ""))
+           (has-tail (and (truthy? end-label) (truthy? end-href))))
+      (if (or (= limit 0) (and (= (get items :length) 0) (not has-tail)))
           nil
         (js-object
           :type "links"
           :title (or-value (get raw :title) "Links")
+          :titleHref title-href
           :limit limit
-          :moreLabel (optional-label raw "moreLabel" "")
-          :moreHref (optional-label raw "moreHref" "")
+          :moreLabel (optional-label raw "moreLabel" "More")
+          :endLabel end-label
+          :endHref end-href
           :items items))))
 
   (defun normalize-sidebar-section (raw)
@@ -132,6 +140,8 @@
                         ((= raw-div t) t)
                         ((= raw-div false) false)
                         (t "auto")))
+             (hide-on-home (= (get raw :hideOnHome) t))
+             (collapsible (= (get raw :collapsible) t))
              (raw-sections (get raw :sections))
              (sections (js-array)))
         (when (array? raw-sections)
@@ -143,7 +153,12 @@
               (setq index (1+ index)))))
         (if (= (get sections :length) 0)
             nil
-          (js-object :position position :divider divider :sections sections)))))
+          (js-object
+            :position position
+            :divider divider
+            :hideOnHome hide-on-home
+            :collapsible collapsible
+            :sections sections)))))
 
   (defun normalize-theme-switcher (raw)
     (cond

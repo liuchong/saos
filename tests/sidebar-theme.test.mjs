@@ -59,6 +59,9 @@ const createFixtureWorkspace = async (configSource, customCss = null) => {
   await fs.mkdir(path.join(blogDir, "first-post"), { recursive: true })
   await fs.mkdir(path.join(blogDir, "second-post"), { recursive: true })
   await fs.mkdir(path.join(blogDir, "third-post"), { recursive: true })
+  await fs.mkdir(path.join(blogDir, "fourth-post"), { recursive: true })
+  await fs.mkdir(path.join(blogDir, "fifth-post"), { recursive: true })
+  await fs.mkdir(path.join(blogDir, "sixth-post"), { recursive: true })
 
   await fs.writeFile(
     path.join(blogDir, "first-post", "index.md"),
@@ -97,6 +100,42 @@ description: "Third post summary"
 ---
 
 Hello from the third post.
+`,
+  )
+
+  await fs.writeFile(
+    path.join(blogDir, "fourth-post", "index.md"),
+    `---
+title: "Fourth Post"
+date: "2026-04-01"
+description: "Fourth post summary"
+---
+
+Hello from the fourth post.
+`,
+  )
+
+  await fs.writeFile(
+    path.join(blogDir, "fifth-post", "index.md"),
+    `---
+title: "Fifth Post"
+date: "2026-05-01"
+description: "Fifth post summary"
+---
+
+Hello from the fifth post.
+`,
+  )
+
+  await fs.writeFile(
+    path.join(blogDir, "sixth-post", "index.md"),
+    `---
+title: "Sixth Post"
+date: "2026-06-01"
+description: "Sixth post summary"
+---
+
+Hello from the sixth post.
 `,
   )
 
@@ -165,11 +204,13 @@ test("multi-section sidebar, 10 built-in themes, custom tokens/cssFile, and Them
   siteUrl: "https://example.com",
   author: { name: "Ada", summary: "writes software." },
   sidebar: {
+    collapsible: true,
     sections: [
       {
         type: "links",
         title: "Bookmarks",
         limit: 1,
+        moreLabel: false,
         items: [
           { label: "SAOS Engine", href: "https://github.com/liuchong/saos", description: "Static blog engine" },
           { label: "Hidden Bookmark", href: "https://example.com/hidden" },
@@ -178,19 +219,33 @@ test("multi-section sidebar, 10 built-in themes, custom tokens/cssFile, and Them
       {
         type: "recent-posts",
         title: "Latest Writing",
+        titleHref: "/",
         limit: 2,
         moreLabel: "All Posts",
-        moreHref: "/",
+        endLabel: "View All",
+        endHref: "/",
       },
       {
         type: "links",
         title: "Personal Projects",
-        moreLabel: "GitHub Profile",
-        moreHref: "https://github.com/example",
+        titleHref: "https://github.com/example",
+        endLabel: "GitHub Profile",
+        endHref: "https://github.com/example",
         items: [
           { label: "First Archive", href: "/first-post/" },
           { label: "External Repo", href: "https://example.com/repo", description: "Open source tool" },
+          { label: "Project Three", href: "https://example.com/three" },
+          { label: "Project Four", href: "https://example.com/four" },
+          { label: "Project Five", href: "https://example.com/five" },
+          { label: "Project Six", href: "https://example.com/six" },
         ],
+      },
+      {
+        type: "links",
+        title: "Resources",
+        endLabel: "Browse Archive",
+        endHref: "/first-post/",
+        items: [],
       },
     ],
   },
@@ -226,6 +281,7 @@ test("multi-section sidebar, 10 built-in themes, custom tokens/cssFile, and Them
   sidebar: {
     position: "left",
     divider: false,
+    hideOnHome: true,
     sections: [
       { type: "recent-posts", title: "Posts", limit: 3 },
     ],
@@ -273,14 +329,14 @@ test("multi-section sidebar, 10 built-in themes, custom tokens/cssFile, and Them
     assert.doesNotMatch(rightDividerHtml, /theme-switcher/)
     assert.doesNotMatch(rightDividerHtml, /localStorage\.getItem/)
 
-    const leftHtml = await fs.readFile(
-      path.join(leftBorderlessWorkspace.output, "index.html"),
+    const leftPostHtml = await fs.readFile(
+      path.join(leftBorderlessWorkspace.output, "first-post", "index.html"),
       "utf8",
     )
-    assert.match(leftHtml, /data-sidebar-position="left"/)
-    assert.match(leftHtml, /data-sidebar-divider="false"/)
-    assert.match(leftHtml, /data-theme="nordic"/)
-    assert.doesNotMatch(leftHtml, /theme-switcher/)
+    assert.match(leftPostHtml, /data-sidebar-position="left"/)
+    assert.match(leftPostHtml, /data-sidebar-divider="false"/)
+    assert.match(leftPostHtml, /data-theme="nordic"/)
+    assert.doesNotMatch(leftPostHtml, /theme-switcher/)
 
     server = await serve(autoWorkspace.output)
     browser = await launchChromium()
@@ -299,14 +355,19 @@ test("multi-section sidebar, 10 built-in themes, custom tokens/cssFile, and Them
 
     await page.goto(`${server.origin}/`, { waitUntil: "networkidle" })
 
-    // Verify section order, titles, limits, and link attributes on desktop.
+    // Verify section order, titles, clickable title links, default limits, and progressive More controls.
     const sidebarState = await page.evaluate(() => {
       const aside = document.querySelector(".site-sidebar")
       const main = document.querySelector("main")
       const sections = [...aside.querySelectorAll(".sidebar-section")].map(
         sec => ({
           title: sec.querySelector(".sidebar-title")?.textContent,
-          className: sec.className,
+          titleHref:
+            sec.querySelector(".sidebar-title-link")?.getAttribute("href") ??
+            null,
+          titleTarget:
+            sec.querySelector(".sidebar-title-link")?.getAttribute("target") ??
+            null,
           postLinks: [...sec.querySelectorAll(".sidebar-post-link")].map(a =>
             a.getAttribute("href"),
           ),
@@ -318,7 +379,12 @@ test("multi-section sidebar, 10 built-in themes, custom tokens/cssFile, and Them
               rel: a.getAttribute("rel"),
             }),
           ),
-          more: sec.querySelector(".sidebar-more")?.textContent ?? null,
+          moreButton:
+            sec.querySelector(".sidebar-more-button")?.textContent ?? null,
+          endLink: sec.querySelector(".sidebar-end-link")?.textContent ?? null,
+          endHref:
+            sec.querySelector(".sidebar-end-link")?.getAttribute("href") ??
+            null,
         }),
       )
 
@@ -340,27 +406,102 @@ test("multi-section sidebar, 10 built-in themes, custom tokens/cssFile, and Them
     assert.equal(sidebarState.theme, "paper")
     assert.equal(sidebarState.customMarker, '"yes"')
     assert.ok(sidebarState.asideLeft > sidebarState.mainLeft)
-    assert.equal(sidebarState.sections.length, 3)
+    assert.equal(sidebarState.sections.length, 4)
     assert.deepEqual(
       sidebarState.sections.map(s => s.title),
-      ["Bookmarks", "Latest Writing", "Personal Projects"],
+      ["Bookmarks", "Latest Writing", "Personal Projects", "Resources"],
     )
     assert.equal(sidebarState.sections[0].linkButtons.length, 1)
     assert.equal(sidebarState.sections[0].linkButtons[0].label, "SAOS Engine")
     assert.equal(sidebarState.sections[0].linkButtons[0].target, "_blank")
     assert.equal(sidebarState.sections[0].linkButtons[0].rel, "noreferrer")
+    assert.equal(sidebarState.sections[0].moreButton, null)
+    assert.equal(sidebarState.sections[0].endLink, null)
+
+    assert.equal(sidebarState.sections[1].titleHref, "/")
+    assert.equal(sidebarState.sections[1].titleTarget, null)
     assert.deepEqual(sidebarState.sections[1].postLinks, [
-      "/third-post/",
-      "/second-post/",
+      "/sixth-post/",
+      "/fifth-post/",
     ])
-    assert.equal(sidebarState.sections[1].more, "All Posts")
-    assert.equal(sidebarState.sections[2].linkButtons.length, 2)
+    assert.equal(sidebarState.sections[1].moreButton, "All Posts")
+
+    assert.equal(
+      sidebarState.sections[2].titleHref,
+      "https://github.com/example",
+    )
+    assert.equal(sidebarState.sections[2].titleTarget, "_blank")
+    assert.equal(sidebarState.sections[2].linkButtons.length, 5)
     assert.equal(sidebarState.sections[2].linkButtons[0].target, null)
     assert.equal(sidebarState.sections[2].linkButtons[1].target, "_blank")
-    assert.equal(sidebarState.sections[2].more, "GitHub Profile")
+    assert.equal(sidebarState.sections[2].moreButton, "More")
 
-    // Visit /third-post/ and confirm active post marker in sidebar.
-    await page.goto(`${server.origin}/third-post/`, {
+    assert.equal(sidebarState.sections[3].linkButtons.length, 0)
+    assert.equal(sidebarState.sections[3].endLink, "Browse Archive")
+    assert.equal(sidebarState.sections[3].endHref, "/first-post/")
+
+    // Progressively load more recent posts in place (2 -> 4 -> 6) and omit self endLink on "/".
+    await page.click(".sidebar-recent-posts .sidebar-more-button")
+    assert.equal(await page.locator(".sidebar-post-link").count(), 4)
+    await page.click(".sidebar-recent-posts .sidebar-more-button")
+    assert.equal(await page.locator(".sidebar-post-link").count(), 6)
+    assert.equal(
+      await page.locator(".sidebar-recent-posts .sidebar-more-button").count(),
+      0,
+    )
+    assert.equal(
+      await page.locator(".sidebar-recent-posts .sidebar-end-link").count(),
+      0,
+    )
+
+    // Progressively load more project links in place (5 -> 6) and reveal tail link.
+    await page.click(".sidebar-links .sidebar-more-button")
+    const projectsExpanded = await page.evaluate(() => {
+      const sec = document.querySelectorAll(".sidebar-links")[1]
+      return {
+        links: sec.querySelectorAll(".sidebar-link-button").length,
+        hasMoreButton: Boolean(sec.querySelector(".sidebar-more-button")),
+        endLabel: sec.querySelector(".sidebar-end-link")?.textContent ?? null,
+        endHref:
+          sec.querySelector(".sidebar-end-link")?.getAttribute("href") ?? null,
+      }
+    })
+    assert.deepEqual(projectsExpanded, {
+      links: 6,
+      hasMoreButton: false,
+      endLabel: "GitHub Profile",
+      endHref: "https://github.com/example",
+    })
+
+    // Collapse the entire sidebar via header toggle, verify centering & persistence across reload, then restore.
+    const wrapperWidthBefore = await page.evaluate(
+      () =>
+        document.querySelector(".global-wrapper").getBoundingClientRect().width,
+    )
+    await page.click(".sidebar-toggle")
+    await page.reload({ waitUntil: "networkidle" })
+    const collapsedState = await page.evaluate(() => ({
+      attr: document.documentElement.getAttribute("data-sidebar-hidden"),
+      storage: localStorage.getItem("saos-sidebar-hidden"),
+      asideDisplay: getComputedStyle(document.querySelector(".site-sidebar"))
+        .display,
+      wrapperWidthAfter: document
+        .querySelector(".global-wrapper")
+        .getBoundingClientRect().width,
+    }))
+    assert.equal(collapsedState.attr, "true")
+    assert.equal(collapsedState.storage, "true")
+    assert.equal(collapsedState.asideDisplay, "none")
+    assert.ok(collapsedState.wrapperWidthAfter < wrapperWidthBefore)
+
+    await page.click(".sidebar-toggle")
+    const restoredAsideDisplay = await page.evaluate(
+      () => getComputedStyle(document.querySelector(".site-sidebar")).display,
+    )
+    assert.notEqual(restoredAsideDisplay, "none")
+
+    // Visit /sixth-post/, confirm active post marker, and confirm tail link points to "/" after expansion.
+    await page.goto(`${server.origin}/sixth-post/`, {
       waitUntil: "networkidle",
     })
     const activePostHref = await page.evaluate(() =>
@@ -368,7 +509,16 @@ test("multi-section sidebar, 10 built-in themes, custom tokens/cssFile, and Them
         .querySelector(".sidebar-post-link[aria-current='page']")
         ?.getAttribute("href"),
     )
-    assert.equal(activePostHref, "/third-post/")
+    assert.equal(activePostHref, "/sixth-post/")
+    await page.click(".sidebar-recent-posts .sidebar-more-button")
+    await page.click(".sidebar-recent-posts .sidebar-more-button")
+    const postTail = await page.evaluate(() => {
+      const a = document.querySelector(
+        ".sidebar-recent-posts .sidebar-end-link",
+      )
+      return a ? { text: a.textContent, href: a.getAttribute("href") } : null
+    })
+    assert.deepEqual(postTail, { text: "View All", href: "/" })
 
     // Cycle all 10 built-in themes through ThemeSwitcher and verify auto layout + divider behavior.
     const backgrounds = new Map()
@@ -469,7 +619,22 @@ test("multi-section sidebar, 10 built-in themes, custom tokens/cssFile, and Them
       assert.notEqual(rightOverride.borderLeftWidth, "0px")
       assert.equal(rightOverride.theme, "paper")
 
+      // Verify hideOnHome hides the entire sidebar on "/" and keeps it centered, while /first-post/ shows it.
       await page.goto(`${leftServer.origin}/`, { waitUntil: "networkidle" })
+      const homeHidden = await page.evaluate(() => ({
+        hasAside: Boolean(document.querySelector(".site-sidebar")),
+        hasWithSidebarClass: document
+          .querySelector(".global-wrapper")
+          .classList.contains("global-wrapper--with-sidebar"),
+      }))
+      assert.deepEqual(homeHidden, {
+        hasAside: false,
+        hasWithSidebarClass: false,
+      })
+
+      await page.goto(`${leftServer.origin}/first-post/`, {
+        waitUntil: "networkidle",
+      })
       const leftOverride = await page.evaluate(() => {
         const aside = document.querySelector(".site-sidebar")
         const main = document.querySelector("main")
@@ -576,14 +741,38 @@ test("protective unit checks for config and theme normalization", async () => {
   })
   assert.equal("sidebar" in emptySidebar, false)
 
-  // Default sidebar position and divider are "auto"; explicit values override cleanly.
+  // Default sidebar position/divider are "auto"; links limit defaults to 5; empty links kept iff tail link exists.
   const autoSidebar = mergeSiteConfig({
     sidebar: {
-      sections: [{ type: "recent-posts" }],
+      hideOnHome: true,
+      collapsible: true,
+      sections: [
+        { type: "recent-posts", titleHref: "/", endLabel: "All", endHref: "/" },
+        {
+          type: "links",
+          titleHref: "https://example.com",
+          items: [{ label: "One", href: "https://example.com/1" }],
+        },
+        {
+          type: "links",
+          title: "Tail Only",
+          endLabel: "More",
+          endHref: "https://example.com/more",
+          items: [],
+        },
+      ],
     },
   })
   assert.equal(autoSidebar.sidebar.position, "auto")
   assert.equal(autoSidebar.sidebar.divider, "auto")
+  assert.equal(autoSidebar.sidebar.hideOnHome, true)
+  assert.equal(autoSidebar.sidebar.collapsible, true)
+  assert.equal(autoSidebar.sidebar.sections.length, 3)
+  assert.equal(autoSidebar.sidebar.sections[0].titleHref, "/")
+  assert.equal(autoSidebar.sidebar.sections[1].limit, 5)
+  assert.equal(autoSidebar.sidebar.sections[1].moreLabel, "More")
+  assert.equal(autoSidebar.sidebar.sections[1].titleHref, "https://example.com")
+  assert.equal(autoSidebar.sidebar.sections[2].title, "Tail Only")
 
   const withOverrides = mergeSiteConfig({
     sidebar: {
@@ -594,6 +783,8 @@ test("protective unit checks for config and theme normalization", async () => {
   })
   assert.equal(withOverrides.sidebar.position, "left")
   assert.equal(withOverrides.sidebar.divider, false)
+  assert.equal(withOverrides.sidebar.hideOnHome, false)
+  assert.equal(withOverrides.sidebar.collapsible, false)
   assert.equal(withOverrides.sidebar.sections[0].limit, 5)
   assert.equal(withOverrides.sidebar.sections[0].moreLabel, "")
 

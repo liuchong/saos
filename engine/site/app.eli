@@ -44,18 +44,18 @@
   (defun sidebar-recent-posts (site posts-descending)
     (let* ((sidebar (get site :sidebar))
            (sections (if (truthy? sidebar) (get sidebar :sections) nil))
-           (max-limit 0))
+           (has-recent false))
       (when (array? sections)
         (let ((index 0))
-          (while (< index (get sections :length))
+          (while (and (< index (get sections :length)) (not has-recent))
             (let ((section (js-nth index sections)))
               (when (and (truthy? section)
                          (= (get section :type) "recent-posts")
-                         (> (get section :limit) max-limit))
-                (setq max-limit (get section :limit))))
+                         (> (get section :limit) 0))
+                (setq has-recent t)))
             (setq index (1+ index)))))
-      (if (> max-limit 0)
-          (js-call (js-call posts-descending :slice 0 max-limit)
+      (if has-recent
+          (js-call posts-descending
                    :map
                    (lambda (post)
                      (js-object
