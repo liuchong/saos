@@ -33,26 +33,26 @@ export default {
     title: "黑貓博客 RSS Feed",
   },
   sidebar: {
+    collapsible: true,
     sections: [
       {
         type: "recent-posts",
         title: "最近文章",
+        titleHref: "/",
         limit: 5,
         moreLabel: "更多",
-        moreHref: "/",
+        endLabel: "查看全部文章",
+        endHref: "/",
       },
       {
         type: "links",
         title: "个人项目",
+        titleHref: "https://github.com/liuchong?tab=repositories",
         limit: 5,
         moreLabel: "更多",
-        moreHref: "https://github.com/liuchong?tab=repositories",
+        endLabel: "前往 GitHub 查看全部",
+        endHref: "https://github.com/liuchong?tab=repositories",
         items: [
-          {
-            label: "SAOS",
-            href: "https://github.com/liuchong/saos",
-            description: "基于 Eliscript 与 React 的极简静态博客引擎",
-          },
           {
             label: "Eliscript",
             href: "https://github.com/liuchong/eliscript",
@@ -67,6 +67,21 @@ export default {
             label: "awesome-roadmaps",
             href: "https://github.com/liuchong/awesome-roadmaps",
             description: "精选技术学习路线图合集",
+          },
+          {
+            label: "hoverstare",
+            href: "https://github.com/liuchong/hoverstare",
+            description: "Code is cheap, help out with your tokens!",
+          },
+          {
+            label: "DJ",
+            href: "https://github.com/liuchong/dj",
+            description: "连接 IM 与 AI 编程对话的本地消息枢纽",
+          },
+          {
+            label: "D",
+            href: "https://github.com/liuchong/d",
+            description: "简洁轻量的独立 HTTP 服务器",
           },
         ],
       },
