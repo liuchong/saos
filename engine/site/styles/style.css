@@ -452,8 +452,8 @@ ol > li:last-child .post-list-item {
 
 .global-wrapper--with-sidebar .site-body {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) var(--width-sidebar);
-  grid-template-areas: "main sidebar";
+  grid-template-columns: var(--width-sidebar) minmax(0, 1fr);
+  grid-template-areas: "sidebar main";
   gap: var(--sidebar-gap);
   align-items: start;
 }
@@ -469,22 +469,22 @@ ol > li:last-child .post-list-item {
   top: var(--spacing-8);
   background-color: var(--sidebar-bg);
   border-radius: var(--sidebar-radius);
-  border-left: var(--sidebar-divider-width) solid var(--sidebar-divider-color);
-  border-right: 0;
-  padding: var(--sidebar-card-pad);
-  padding-left: calc(var(--sidebar-card-pad) + var(--sidebar-divider-pad));
-}
-
-.global-wrapper--with-sidebar[data-sidebar-position="left"] .site-body {
-  grid-template-columns: var(--width-sidebar) minmax(0, 1fr);
-  grid-template-areas: "sidebar main";
-}
-
-.global-wrapper--with-sidebar[data-sidebar-position="left"] .site-sidebar {
   border-left: 0;
   border-right: var(--sidebar-divider-width) solid var(--sidebar-divider-color);
   padding: var(--sidebar-card-pad);
   padding-right: calc(var(--sidebar-card-pad) + var(--sidebar-divider-pad));
+}
+
+.global-wrapper--with-sidebar[data-sidebar-position="right"] .site-body {
+  grid-template-columns: minmax(0, 1fr) var(--width-sidebar);
+  grid-template-areas: "main sidebar";
+}
+
+.global-wrapper--with-sidebar[data-sidebar-position="right"] .site-sidebar {
+  border-right: 0;
+  border-left: var(--sidebar-divider-width) solid var(--sidebar-divider-color);
+  padding: var(--sidebar-card-pad);
+  padding-left: calc(var(--sidebar-card-pad) + var(--sidebar-divider-pad));
 }
 
 .global-wrapper[data-sidebar-divider="false"] {
@@ -630,7 +630,7 @@ ol > li:last-child .post-list-item {
 
 @media (max-width: 56rem) {
   .global-wrapper--with-sidebar .site-body,
-  .global-wrapper--with-sidebar[data-sidebar-position="left"] .site-body {
+  .global-wrapper--with-sidebar[data-sidebar-position="right"] .site-body {
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas:
       "main"
@@ -638,7 +638,7 @@ ol > li:last-child .post-list-item {
     gap: var(--spacing-10);
   }
   .global-wrapper--with-sidebar .site-sidebar,
-  .global-wrapper--with-sidebar[data-sidebar-position="left"] .site-sidebar {
+  .global-wrapper--with-sidebar[data-sidebar-position="right"] .site-sidebar {
     position: static;
     border-left: 0;
     border-right: 0;

@@ -265,6 +265,14 @@ test("multi-section sidebar, 10 built-in themes, custom tokens/cssFile, and Them
     assert.doesNotMatch(disabledHtml, /site-sidebar/)
     assert.doesNotMatch(disabledHtml, /theme-switcher/)
 
+    const rightDividerHtml = await fs.readFile(
+      path.join(rightDividerWorkspace.output, "index.html"),
+      "utf8",
+    )
+    assert.match(rightDividerHtml, /data-theme="paper"/)
+    assert.doesNotMatch(rightDividerHtml, /theme-switcher/)
+    assert.doesNotMatch(rightDividerHtml, /localStorage\.getItem/)
+
     const leftHtml = await fs.readFile(
       path.join(leftBorderlessWorkspace.output, "index.html"),
       "utf8",
@@ -272,6 +280,7 @@ test("multi-section sidebar, 10 built-in themes, custom tokens/cssFile, and Them
     assert.match(leftHtml, /data-sidebar-position="left"/)
     assert.match(leftHtml, /data-sidebar-divider="false"/)
     assert.match(leftHtml, /data-theme="nordic"/)
+    assert.doesNotMatch(leftHtml, /theme-switcher/)
 
     server = await serve(autoWorkspace.output)
     browser = await launchChromium()
@@ -388,7 +397,12 @@ test("multi-section sidebar, 10 built-in themes, custom tokens/cssFile, and Them
     }
     assert.ok(new Set(backgrounds.values()).size >= 8)
 
-    for (const rightBorderless of ["classic", "paper", "obsidian"]) {
+    const classicState = autoLayouts.get("classic")
+    assert.equal(classicState.side, "left")
+    assert.equal(classicState.borderLeftWidth, "0px")
+    assert.equal(classicState.borderRightWidth, "0px")
+
+    for (const rightBorderless of ["paper", "obsidian"]) {
       const state = autoLayouts.get(rightBorderless)
       assert.equal(state.side, "right")
       assert.equal(state.borderLeftWidth, "0px")
@@ -402,15 +416,19 @@ test("multi-section sidebar, 10 built-in themes, custom tokens/cssFile, and Them
     assert.equal(autoLayouts.get("brutalist").side, "left")
     assert.equal(autoLayouts.get("brutalist").borderRightWidth, "2px")
 
-    // Check mobile collapse (< 56rem) while on a left-affinity theme (nordic).
-    await page.selectOption("#saos-theme-select", "nordic")
-    await page.setViewportSize({ width: 375, height: 800 })
-    const nordicMobileBoxes = await page.evaluate(() => ({
-      mainBottom: document.querySelector("main").getBoundingClientRect().bottom,
-      asideTop: document.querySelector(".site-sidebar").getBoundingClientRect()
-        .top,
-    }))
-    assert.ok(nordicMobileBoxes.asideTop >= nordicMobileBoxes.mainBottom - 1)
+    // Check mobile collapse (< 56rem) on both left-affinity (classic) and right-affinity (paper) themes.
+    for (const mobileTheme of ["classic", "paper"]) {
+      await page.selectOption("#saos-theme-select", mobileTheme)
+      await page.setViewportSize({ width: 375, height: 800 })
+      const mobileBoxes = await page.evaluate(() => ({
+        mainBottom: document.querySelector("main").getBoundingClientRect()
+          .bottom,
+        asideTop: document
+          .querySelector(".site-sidebar")
+          .getBoundingClientRect().top,
+      }))
+      assert.ok(mobileBoxes.asideTop >= mobileBoxes.mainBottom - 1)
+    }
     await page.setViewportSize({ width: 1280, height: 800 })
 
     // Switch to brutalist, reload, and verify localStorage persistence.
@@ -523,6 +541,7 @@ test("protective unit checks for config and theme normalization", async () => {
 
   assert.deepEqual(themeNames, builtinThemes)
   assert.deepEqual(Object.keys(themeLayouts).sort(), [...builtinThemes].sort())
+  assert.deepEqual(themeLayouts.classic, { position: "left", divider: false })
   for (const name of builtinThemes) {
     assert.ok(["left", "right"].includes(themeLayouts[name].position))
     assert.equal(typeof themeLayouts[name].divider, "boolean")
@@ -534,6 +553,16 @@ test("protective unit checks for config and theme normalization", async () => {
   const plain = mergeSiteConfig({})
   assert.equal("sidebar" in plain, false)
   assert.equal("theme" in plain, false)
+
+  // Theme switcher is opt-in (off by default) unless explicitly enabled.
+  const stringTheme = mergeSiteConfig({ theme: "classic" })
+  assert.equal("switcher" in stringTheme.theme, false)
+  const objectThemeNoSwitcher = mergeSiteConfig({ theme: { name: "classic" } })
+  assert.equal("switcher" in objectThemeNoSwitcher.theme, false)
+  const objectThemeWithSwitcher = mergeSiteConfig({
+    theme: { name: "classic", switcher: true },
+  })
+  assert.deepEqual(objectThemeWithSwitcher.theme.switcher, builtinThemes)
 
   const emptySidebar = mergeSiteConfig({
     sidebar: {

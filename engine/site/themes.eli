@@ -35,7 +35,7 @@
 
   (defconst theme-layouts
     (js-object
-      :classic (js-object :position "right" :divider false)
+      :classic (js-object :position "left" :divider false)
       :paper (js-object :position "right" :divider false)
       :nordic (js-object :position "left" :divider t)
       :ink (js-object :position "left" :divider t)

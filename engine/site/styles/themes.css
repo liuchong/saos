@@ -338,21 +338,21 @@
   --footer-border: 2px solid #111111;
 }
 
-/* Themes with a native left sidebar (honors explicit right override). */
-:is([data-theme="nordic"], [data-theme="ink"], [data-theme="terminal"], [data-theme="brutalist"])
-  .global-wrapper--with-sidebar:not([data-sidebar-position="right"])
+/* Themes with a native right sidebar (honors explicit left override). */
+:is([data-theme="paper"], [data-theme="midnight"], [data-theme="forest"], [data-theme="sunset"], [data-theme="obsidian"])
+  .global-wrapper--with-sidebar:not([data-sidebar-position="left"])
   .site-body {
-  grid-template-columns: var(--width-sidebar) minmax(0, 1fr);
-  grid-template-areas: "sidebar main";
+  grid-template-columns: minmax(0, 1fr) var(--width-sidebar);
+  grid-template-areas: "main sidebar";
 }
 
-:is([data-theme="nordic"], [data-theme="ink"], [data-theme="terminal"], [data-theme="brutalist"])
-  .global-wrapper--with-sidebar:not([data-sidebar-position="right"])
+:is([data-theme="paper"], [data-theme="midnight"], [data-theme="forest"], [data-theme="sunset"], [data-theme="obsidian"])
+  .global-wrapper--with-sidebar:not([data-sidebar-position="left"])
   .site-sidebar {
-  border-left: 0;
-  border-right: var(--sidebar-divider-width) solid var(--sidebar-divider-color);
+  border-right: 0;
+  border-left: var(--sidebar-divider-width) solid var(--sidebar-divider-color);
   padding: var(--sidebar-card-pad);
-  padding-right: calc(var(--sidebar-card-pad) + var(--sidebar-divider-pad));
+  padding-left: calc(var(--sidebar-card-pad) + var(--sidebar-divider-pad));
 }
 
 /* Harmonize dark-mode Prism code blocks so syntax stays high-contrast. */
@@ -399,20 +399,20 @@
 }
 
 @media (max-width: 56rem) {
-  :is([data-theme="nordic"], [data-theme="ink"], [data-theme="terminal"], [data-theme="brutalist"])
-    .global-wrapper--with-sidebar:not([data-sidebar-position="right"])
+  :is([data-theme="paper"], [data-theme="midnight"], [data-theme="forest"], [data-theme="sunset"], [data-theme="obsidian"])
+    .global-wrapper--with-sidebar:not([data-sidebar-position="left"])
     .site-body,
-  .global-wrapper--with-sidebar[data-sidebar-position="left"] .site-body {
+  .global-wrapper--with-sidebar[data-sidebar-position="right"] .site-body {
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas:
       "main"
       "sidebar";
     gap: var(--spacing-10);
   }
-  :is([data-theme="nordic"], [data-theme="ink"], [data-theme="terminal"], [data-theme="brutalist"])
-    .global-wrapper--with-sidebar:not([data-sidebar-position="right"])
+  :is([data-theme="paper"], [data-theme="midnight"], [data-theme="forest"], [data-theme="sunset"], [data-theme="obsidian"])
+    .global-wrapper--with-sidebar:not([data-sidebar-position="left"])
     .site-sidebar,
-  .global-wrapper--with-sidebar[data-sidebar-position="left"] .site-sidebar {
+  .global-wrapper--with-sidebar[data-sidebar-position="right"] .site-sidebar {
     position: static;
     border-left: 0;
     border-right: 0;
