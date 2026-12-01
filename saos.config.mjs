@@ -33,7 +33,6 @@ export default {
     title: "黑貓博客 RSS Feed",
   },
   sidebar: {
-    position: "right",
     sections: [
       {
         type: "recent-posts",
