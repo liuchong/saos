@@ -20,6 +20,7 @@
   (defconst import-module (js* "((url) => import(url))"))
   (defconst object-has (js* "((object, key) => Object.prototype.hasOwnProperty.call(object, key))"))
   (defconst valid-limit? (js* "((value) => Number.isInteger(value) && value >= 0)"))
+  (defconst valid-positive-int? (js* "((value) => Number.isInteger(value) && value > 0)"))
   (defconst delete-key (js* "((object, key) => { delete object[key]; })"))
   (defconst is-string? (js* "((value) => typeof value === 'string')"))
   (defconst is-object? (js* "((value) => Boolean(value) && typeof value === 'object' && !Array.isArray(value))"))
@@ -127,6 +128,21 @@
           ((= section-type "links") (normalize-links-section raw))
           (t nil)))))
 
+  (defun normalize-sidebar-auto-hide (raw)
+    (cond
+      ((= raw false) (js-object :enabled false :timeout 0 :edgeSize 0))
+      ((funcall is-object? raw)
+       (if (= (get raw :enabled) false)
+           (js-object :enabled false :timeout 0 :edgeSize 0)
+         (let ((timeout (if (funcall valid-positive-int? (get raw :timeout))
+                            (get raw :timeout)
+                          4000))
+               (edge-size (if (funcall valid-positive-int? (get raw :edgeSize))
+                              (get raw :edgeSize)
+                            40)))
+           (js-object :enabled t :timeout timeout :edgeSize edge-size))))
+      (t (js-object :enabled t :timeout 4000 :edgeSize 40))))
+
   (defun normalize-sidebar (raw)
     (if (or (not (funcall is-object? raw)) (= raw false))
         nil
@@ -142,6 +158,9 @@
                         (t "auto")))
              (hide-on-home (= (get raw :hideOnHome) t))
              (collapsible (= (get raw :collapsible) t))
+             (default-hidden (= (get raw :defaultHidden) t))
+             (auto-hide (normalize-sidebar-auto-hide
+                          (if (has-own? raw "autoHide") (get raw :autoHide) t)))
              (raw-sections (get raw :sections))
              (sections (js-array)))
         (when (array? raw-sections)
@@ -158,6 +177,8 @@
             :divider divider
             :hideOnHome hide-on-home
             :collapsible collapsible
+            :defaultHidden default-hidden
+            :autoHide auto-hide
             :sections sections)))))
 
   (defun normalize-theme-switcher (raw)

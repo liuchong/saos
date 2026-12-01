@@ -333,16 +333,8 @@ a:focus {
 .theme-switcher {
   display: inline-flex;
   align-items: center;
-  gap: var(--spacing-2);
   font-family: var(--font-heading);
   font-size: var(--fontSize-0);
-}
-
-.theme-switcher-label {
-  color: var(--color-text-light);
-  font-weight: var(--fontWeight-bold);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
 }
 
 .theme-switcher-select {
@@ -475,6 +467,7 @@ ol > li:last-child .post-list-item {
 
 .global-wrapper--with-sidebar {
   max-width: var(--maxWidth-layout);
+  transition: max-width 320ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .global-wrapper--with-sidebar .site-body {
@@ -483,6 +476,8 @@ ol > li:last-child .post-list-item {
   grid-template-areas: "sidebar main";
   gap: var(--sidebar-gap);
   align-items: start;
+  transition: grid-template-columns 320ms cubic-bezier(0.22, 1, 0.36, 1),
+    gap 320ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .global-wrapper--with-sidebar .site-body > main {
@@ -492,6 +487,8 @@ ol > li:last-child .post-list-item {
 
 .global-wrapper--with-sidebar .site-sidebar {
   grid-area: sidebar;
+  min-width: 0;
+  overflow: hidden;
   position: sticky;
   top: var(--spacing-8);
   background-color: var(--sidebar-bg);
@@ -500,6 +497,16 @@ ol > li:last-child .post-list-item {
   border-right: var(--sidebar-divider-width) solid var(--sidebar-divider-color);
   padding: var(--sidebar-card-pad);
   padding-right: calc(var(--sidebar-card-pad) + var(--sidebar-divider-pad));
+  opacity: 1;
+  transform: translateX(0);
+  visibility: visible;
+  transition: opacity 240ms ease, transform 320ms cubic-bezier(0.22, 1, 0.36, 1),
+    padding 320ms cubic-bezier(0.22, 1, 0.36, 1), border-color 240ms ease,
+    visibility 320ms;
+}
+
+.site-sidebar-inner {
+  width: var(--width-sidebar);
 }
 
 .global-wrapper--with-sidebar[data-sidebar-position="right"] .site-body {
@@ -677,22 +684,68 @@ ol > li:last-child .post-list-item {
   max-width: var(--maxWidth-wrapper);
 }
 
-[data-sidebar-hidden="true"] .global-wrapper--with-sidebar .site-body,
+[data-sidebar-hidden="true"] .global-wrapper--with-sidebar .site-body {
+  grid-template-columns: 0rem minmax(0, 1fr);
+  gap: 0rem;
+}
+
 [data-sidebar-hidden="true"] .global-wrapper--with-sidebar[data-sidebar-position="right"] .site-body {
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-areas: "main";
-  gap: 0;
+  grid-template-columns: minmax(0, 1fr) 0rem;
+  gap: 0rem;
 }
 
 [data-sidebar-hidden="true"] .global-wrapper--with-sidebar .site-sidebar {
-  display: none;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateX(-14px);
+  padding: 0;
+  border-left-width: 0;
+  border-right-width: 0;
+}
+
+[data-sidebar-hidden="true"] .global-wrapper--with-sidebar[data-sidebar-position="right"] .site-sidebar {
+  transform: translateX(14px);
+}
+
+.sidebar-edge-cue {
+  position: fixed;
+  top: 50%;
+  left: 6px;
+  transform: translateY(-50%);
+  width: 5px;
+  height: 52px;
+  border-radius: 999px;
+  background-color: var(--color-accent);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 20;
+  transition: opacity 220ms ease, background-color 150ms ease, width 150ms ease;
+}
+
+[data-sidebar-hidden="true"] .global-wrapper--with-sidebar .sidebar-edge-cue {
+  opacity: 0.55;
+  pointer-events: auto;
+}
+
+[data-sidebar-hidden="true"] .global-wrapper--with-sidebar .sidebar-edge-cue:hover {
+  opacity: 0.95;
+  width: 7px;
+  background-color: var(--color-primary);
+}
+
+.global-wrapper--with-sidebar[data-sidebar-position="right"] .sidebar-edge-cue {
+  left: auto;
+  right: 6px;
 }
 
 /* Media queries */
 
 @media (max-width: 56rem) {
   .global-wrapper--with-sidebar .site-body,
-  .global-wrapper--with-sidebar[data-sidebar-position="right"] .site-body {
+  .global-wrapper--with-sidebar[data-sidebar-position="right"] .site-body,
+  [data-sidebar-hidden="true"] .global-wrapper--with-sidebar .site-body,
+  [data-sidebar-hidden="true"] .global-wrapper--with-sidebar[data-sidebar-position="right"] .site-body {
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas:
       "main"
@@ -706,6 +759,28 @@ ol > li:last-child .post-list-item {
     border-right: 0;
     border-top: var(--border-width) solid var(--color-accent);
     padding: var(--spacing-8) var(--sidebar-card-pad) var(--sidebar-card-pad);
+  }
+  .site-sidebar-inner {
+    width: auto;
+  }
+  .sidebar-edge-cue {
+    display: none;
+  }
+  [data-sidebar-hidden="true"] .global-wrapper--with-sidebar .site-sidebar,
+  [data-sidebar-hidden="true"] .global-wrapper--with-sidebar[data-sidebar-position="right"] .site-sidebar {
+    max-height: 0;
+    padding: 0;
+    border-top: 0;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .global-wrapper--with-sidebar,
+  .global-wrapper--with-sidebar .site-body,
+  .global-wrapper--with-sidebar .site-sidebar,
+  .sidebar-edge-cue {
+    transition: none;
   }
 }
 

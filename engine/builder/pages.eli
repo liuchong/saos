@@ -178,7 +178,15 @@
   (defun sidebar-init-script (sidebar)
     (if (not (and (truthy? sidebar) (= (get sidebar :collapsible) t)))
         nil
-      "<script>(function(){try{if(localStorage.getItem(\"saos-sidebar-hidden\")===\"true\"){document.documentElement.setAttribute(\"data-sidebar-hidden\",\"true\")}}catch(_){}})()</script>"))
+      (let* ((default-hidden (= (get sidebar :defaultHidden) t))
+             (auto-hide (get sidebar :autoHide))
+             (auto-hide-enabled (and (truthy? auto-hide) (= (get auto-hide :enabled) t)))
+             (restore-part (if (and default-hidden (not auto-hide-enabled))
+                               "else if(v===\"false\"){document.documentElement.removeAttribute(\"data-sidebar-hidden\")}"
+                             "")))
+        (str "<script>(function(){try{var v=localStorage.getItem(\"saos-sidebar-hidden\");if(v===\"true\"){document.documentElement.setAttribute(\"data-sidebar-hidden\",\"true\")}"
+             restore-part
+             "}catch(_){}})()</script>"))))
 
   (defun render-html (rendered page template tags)
     (let* ((site (get page :site))
@@ -187,6 +195,14 @@
            (theme-name (if (and (truthy? theme) (truthy? (get theme :name)))
                            (str " data-theme=\"" (escape-attribute (get theme :name)) "\"")
                          ""))
+           (hide-on-home (and (= (get page :pathname) "/")
+                              (truthy? sidebar)
+                              (= (get sidebar :hideOnHome) t)))
+           (default-hidden-attr (if (and (truthy? sidebar)
+                                         (= (get sidebar :defaultHidden) t)
+                                         (not hide-on-home))
+                                    " data-sidebar-hidden=\"true\""
+                                  ""))
            (custom-style (if (and (truthy? theme) (truthy? (get theme :customCss)))
                              (str "<style data-saos-theme=\"custom\">" (get theme :customCss) "</style>")
                            nil))
@@ -203,7 +219,7 @@
               (js-call template
                        :replace
                        "<html lang=\"en\">"
-                       (str "<html lang=\"" (escape-attribute (get site :language)) "\"" theme-name ">"))
+                       (str "<html lang=\"" (escape-attribute (get site :language)) "\"" theme-name default-hidden-attr ">"))
               :replace
               "<!--blog-head-->"
               (js-call (js-call (js-array (get tags :styles) custom-style theme-script sidebar-script (get rendered :head))

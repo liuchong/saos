@@ -205,6 +205,7 @@ test("multi-section sidebar, 10 built-in themes, custom tokens/cssFile, and Them
   author: { name: "Ada", summary: "writes software." },
   sidebar: {
     collapsible: true,
+    autoHide: false,
     sections: [
       {
         type: "links",
@@ -269,6 +270,7 @@ test("multi-section sidebar, 10 built-in themes, custom tokens/cssFile, and Them
   sidebar: {
     position: "right",
     divider: true,
+    autoHide: false,
     sections: [
       { type: "recent-posts", title: "Posts", limit: 3 },
     ],
@@ -282,6 +284,7 @@ test("multi-section sidebar, 10 built-in themes, custom tokens/cssFile, and Them
     position: "left",
     divider: false,
     hideOnHome: true,
+    autoHide: false,
     sections: [
       { type: "recent-posts", title: "Posts", limit: 3 },
     ],
@@ -474,31 +477,60 @@ test("multi-section sidebar, 10 built-in themes, custom tokens/cssFile, and Them
     })
 
     // Collapse the entire sidebar via header toggle, verify centering & persistence across reload, then restore.
+    const switcherControls = await page.evaluate(() => ({
+      hasLabel: Boolean(document.querySelector(".theme-switcher-label")),
+      selectAriaLabel: document
+        .querySelector("#saos-theme-select")
+        ?.getAttribute("aria-label"),
+    }))
+    assert.deepEqual(switcherControls, {
+      hasLabel: false,
+      selectAriaLabel: "Theme",
+    })
+
     const wrapperWidthBefore = await page.evaluate(
       () =>
         document.querySelector(".global-wrapper").getBoundingClientRect().width,
     )
     await page.click(".sidebar-toggle")
     await page.reload({ waitUntil: "networkidle" })
-    const collapsedState = await page.evaluate(() => ({
-      attr: document.documentElement.getAttribute("data-sidebar-hidden"),
-      storage: localStorage.getItem("saos-sidebar-hidden"),
-      asideDisplay: getComputedStyle(document.querySelector(".site-sidebar"))
-        .display,
-      wrapperWidthAfter: document
-        .querySelector(".global-wrapper")
-        .getBoundingClientRect().width,
-    }))
+    const collapsedState = await page.evaluate(() => {
+      const asideStyles = getComputedStyle(
+        document.querySelector(".site-sidebar"),
+      )
+      return {
+        attr: document.documentElement.getAttribute("data-sidebar-hidden"),
+        storage: localStorage.getItem("saos-sidebar-hidden"),
+        visibility: asideStyles.visibility,
+        opacity: asideStyles.opacity,
+        wrapperWidthAfter: document
+          .querySelector(".global-wrapper")
+          .getBoundingClientRect().width,
+      }
+    })
     assert.equal(collapsedState.attr, "true")
     assert.equal(collapsedState.storage, "true")
-    assert.equal(collapsedState.asideDisplay, "none")
+    assert.equal(collapsedState.visibility, "hidden")
+    assert.equal(collapsedState.opacity, "0")
     assert.ok(collapsedState.wrapperWidthAfter < wrapperWidthBefore)
 
     await page.click(".sidebar-toggle")
-    const restoredAsideDisplay = await page.evaluate(
-      () => getComputedStyle(document.querySelector(".site-sidebar")).display,
-    )
-    assert.notEqual(restoredAsideDisplay, "none")
+    await page.waitForTimeout(380)
+    const restoredAside = await page.evaluate(() => {
+      const asideStyles = getComputedStyle(
+        document.querySelector(".site-sidebar"),
+      )
+      return {
+        attr: document.documentElement.getAttribute("data-sidebar-hidden"),
+        visibility: asideStyles.visibility,
+        opacity: asideStyles.opacity,
+      }
+    })
+    assert.deepEqual(restoredAside, {
+      attr: null,
+      visibility: "visible",
+      opacity: "1",
+    })
 
     // Visit /sixth-post/, confirm active post marker, and confirm tail link points to "/" after expansion.
     await page.goto(`${server.origin}/sixth-post/`, {
@@ -681,6 +713,197 @@ test("multi-section sidebar, 10 built-in themes, custom tokens/cssFile, and Them
   }
 })
 
+test("sidebar auto-hide inactivity timeout, edge-swipe reveal, defaultHidden, and transition centering in Chromium", async () => {
+  compileEngine()
+
+  const [autoHideWorkspace, defaultHiddenWorkspace] = await Promise.all([
+    createFixtureWorkspace(`export default {
+  title: "Auto Hide Site",
+  sidebar: {
+    collapsible: true,
+    autoHide: { timeout: 900, edgeSize: 40 },
+    sections: [
+      { type: "recent-posts", title: "Posts", limit: 3 },
+    ],
+  },
+  theme: {
+    name: "classic",
+    switcher: true,
+  },
+}
+`),
+    createFixtureWorkspace(`export default {
+  title: "Default Hidden Site",
+  sidebar: {
+    defaultHidden: true,
+    collapsible: true,
+    sections: [
+      { type: "recent-posts", title: "Posts", limit: 3 },
+    ],
+  },
+  theme: "classic",
+}
+`),
+  ])
+
+  let autoServer
+  let defaultServer
+  let browser
+
+  try {
+    const defaultHiddenHtml = await fs.readFile(
+      path.join(defaultHiddenWorkspace.output, "index.html"),
+      "utf8",
+    )
+    assert.match(defaultHiddenHtml, /data-sidebar-hidden="true"/)
+
+    autoServer = await serve(autoHideWorkspace.output)
+    defaultServer = await serve(defaultHiddenWorkspace.output)
+    browser = await launchChromium()
+
+    const context = await browser.newContext({
+      viewport: { width: 1280, height: 800 },
+    })
+    const page = await context.newPage()
+
+    const errors = []
+    const warnings = []
+    page.on("pageerror", error => errors.push(error.message))
+    page.on("console", msg => {
+      if (msg.type() === "error") errors.push(msg.text())
+      if (msg.type() === "warning") warnings.push(msg.text())
+    })
+
+    // 1. Auto-hide on inactivity timeout + CSS transition + edge reveal on classic (left).
+    await page.goto(`${autoServer.origin}/`, { waitUntil: "load" })
+    await page.waitForSelector(".sidebar-edge-cue")
+    const initial = await page.evaluate(() => {
+      const aside = document.querySelector(".site-sidebar")
+      const styles = getComputedStyle(aside)
+      return {
+        attr: document.documentElement.getAttribute("data-sidebar-hidden"),
+        visibility: styles.visibility,
+        transitionDuration: styles.transitionDuration,
+      }
+    })
+    assert.equal(initial.attr, null)
+    assert.equal(initial.visibility, "visible")
+    assert.notEqual(initial.transitionDuration, "0s")
+
+    // Wait past 900ms timeout + 320ms animation to settle.
+    await page.waitForTimeout(1300)
+    const afterTimeout = await page.evaluate(() => {
+      const aside = document.querySelector(".site-sidebar")
+      const styles = getComputedStyle(aside)
+      return {
+        attr: document.documentElement.getAttribute("data-sidebar-hidden"),
+        visibility: styles.visibility,
+        opacity: styles.opacity,
+        wrapperWidth: document
+          .querySelector(".global-wrapper")
+          .getBoundingClientRect().width,
+      }
+    })
+    assert.equal(afterTimeout.attr, "true")
+    assert.equal(afterTimeout.visibility, "hidden")
+    assert.equal(afterTimeout.opacity, "0")
+    assert.ok(afterTimeout.wrapperWidth < 760)
+
+    // Swipe cursor to left edge -> reveals immediately.
+    await page.mouse.move(10, 300)
+    await page.waitForTimeout(380)
+    const afterLeftEdge = await page.evaluate(() => ({
+      attr: document.documentElement.getAttribute("data-sidebar-hidden"),
+      visibility: getComputedStyle(document.querySelector(".site-sidebar"))
+        .visibility,
+    }))
+    assert.deepEqual(afterLeftEdge, { attr: null, visibility: "visible" })
+
+    // Keep moving mouse inside #saos-sidebar for > 900ms -> resets timer and stays open.
+    const box = await page.locator("#saos-sidebar").boundingBox()
+    assert.ok(box && box.width > 100)
+    for (let i = 0; i < 6; i += 1) {
+      await page.mouse.move(box.x + 20 + i * 8, box.y + 30)
+      await page.waitForTimeout(200)
+    }
+    assert.equal(
+      await page.evaluate(() =>
+        document.documentElement.getAttribute("data-sidebar-hidden"),
+      ),
+      null,
+    )
+
+    // Move cursor to center away from sidebar -> auto-hides after timeout.
+    await page.mouse.move(640, 300)
+    await page.waitForTimeout(1200)
+    assert.equal(
+      await page.evaluate(() =>
+        document.documentElement.getAttribute("data-sidebar-hidden"),
+      ),
+      "true",
+    )
+
+    // Switch to right-affinity theme (paper), let it auto-hide, then sweep right edge to reveal.
+    await page.selectOption("#saos-theme-select", "paper")
+    await page.mouse.move(640, 300)
+    await page.waitForTimeout(1200)
+    assert.equal(
+      await page.evaluate(() =>
+        document.documentElement.getAttribute("data-sidebar-hidden"),
+      ),
+      "true",
+    )
+    await page.mouse.move(1270, 300)
+    await page.waitForTimeout(380)
+    assert.equal(
+      await page.evaluate(() =>
+        document.documentElement.getAttribute("data-sidebar-hidden"),
+      ),
+      null,
+    )
+
+    // 2. defaultHidden: true renders hidden & centered at frame 0 and reveals on edge swipe.
+    await page.goto(`${defaultServer.origin}/`, { waitUntil: "networkidle" })
+    const defaultHiddenState = await page.evaluate(() => ({
+      attr: document.documentElement.getAttribute("data-sidebar-hidden"),
+      visibility: getComputedStyle(document.querySelector(".site-sidebar"))
+        .visibility,
+      wrapperWidth: document
+        .querySelector(".global-wrapper")
+        .getBoundingClientRect().width,
+    }))
+    assert.equal(defaultHiddenState.attr, "true")
+    assert.equal(defaultHiddenState.visibility, "hidden")
+    assert.ok(defaultHiddenState.wrapperWidth < 760)
+
+    await page.mouse.move(10, 300)
+    await page.waitForTimeout(380)
+    assert.equal(
+      await page.evaluate(() =>
+        document.documentElement.getAttribute("data-sidebar-hidden"),
+      ),
+      null,
+    )
+
+    assert.deepEqual(errors, [])
+    assert.deepEqual(warnings, [])
+  } finally {
+    if (browser) await browser.close()
+    if (autoServer) await autoServer.close()
+    if (defaultServer) await defaultServer.close()
+    await fs.rm(autoHideWorkspace.workspace, { recursive: true, force: true })
+    await fs.rm(autoHideWorkspace.output, { recursive: true, force: true })
+    await fs.rm(defaultHiddenWorkspace.workspace, {
+      recursive: true,
+      force: true,
+    })
+    await fs.rm(defaultHiddenWorkspace.output, {
+      recursive: true,
+      force: true,
+    })
+  }
+})
+
 test("protective unit checks for config and theme normalization", async () => {
   compileEngine()
 
@@ -741,11 +964,12 @@ test("protective unit checks for config and theme normalization", async () => {
   })
   assert.equal("sidebar" in emptySidebar, false)
 
-  // Default sidebar position/divider are "auto"; links limit defaults to 5; empty links kept iff tail link exists.
+  // Default sidebar position/divider are "auto"; links limit defaults to 5; autoHide defaults enabled; empty links kept iff tail link exists.
   const autoSidebar = mergeSiteConfig({
     sidebar: {
       hideOnHome: true,
       collapsible: true,
+      defaultHidden: true,
       sections: [
         { type: "recent-posts", titleHref: "/", endLabel: "All", endHref: "/" },
         {
@@ -767,6 +991,12 @@ test("protective unit checks for config and theme normalization", async () => {
   assert.equal(autoSidebar.sidebar.divider, "auto")
   assert.equal(autoSidebar.sidebar.hideOnHome, true)
   assert.equal(autoSidebar.sidebar.collapsible, true)
+  assert.equal(autoSidebar.sidebar.defaultHidden, true)
+  assert.deepEqual(autoSidebar.sidebar.autoHide, {
+    enabled: true,
+    timeout: 4000,
+    edgeSize: 40,
+  })
   assert.equal(autoSidebar.sidebar.sections.length, 3)
   assert.equal(autoSidebar.sidebar.sections[0].titleHref, "/")
   assert.equal(autoSidebar.sidebar.sections[1].limit, 5)
@@ -778,6 +1008,7 @@ test("protective unit checks for config and theme normalization", async () => {
     sidebar: {
       position: "left",
       divider: false,
+      autoHide: false,
       sections: [{ type: "recent-posts", moreLabel: false }],
     },
   })
@@ -785,8 +1016,26 @@ test("protective unit checks for config and theme normalization", async () => {
   assert.equal(withOverrides.sidebar.divider, false)
   assert.equal(withOverrides.sidebar.hideOnHome, false)
   assert.equal(withOverrides.sidebar.collapsible, false)
+  assert.equal(withOverrides.sidebar.defaultHidden, false)
+  assert.deepEqual(withOverrides.sidebar.autoHide, {
+    enabled: false,
+    timeout: 0,
+    edgeSize: 0,
+  })
   assert.equal(withOverrides.sidebar.sections[0].limit, 5)
   assert.equal(withOverrides.sidebar.sections[0].moreLabel, "")
+
+  const withCustomAutoHide = mergeSiteConfig({
+    sidebar: {
+      autoHide: { timeout: 2500, edgeSize: 32 },
+      sections: [{ type: "recent-posts" }],
+    },
+  })
+  assert.deepEqual(withCustomAutoHide.sidebar.autoHide, {
+    enabled: true,
+    timeout: 2500,
+    edgeSize: 32,
+  })
 
   const withDividerTrue = mergeSiteConfig({
     sidebar: {

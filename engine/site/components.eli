@@ -10,9 +10,17 @@
   (import "../support/host.eli" array? or-value truthy?)
   (import "../support/paths.eli" external-url? with-base-path)
   (import "../ui/element.eli" h h-keyed fragment fragment-keyed)
-  (import "./themes.eli" theme-label theme-storage-key)
+  (import "./themes.eli" theme-label theme-layouts theme-storage-key)
 
   (defconst sidebar-storage-key "saos-sidebar-hidden")
+  (defconst set-timer (js* "setTimeout"))
+  (defconst clear-timer (js* "clearTimeout"))
+
+  (defun browser-document ()
+    (js* "(typeof document !== 'undefined' ? document : null)"))
+
+  (defun browser-window ()
+    (js* "(typeof window !== 'undefined' ? window : null)"))
 
   ;; ------------------------------------------------------------------- seo
 
@@ -275,7 +283,16 @@
               nil
             (h "aside"
                (js-object :id "saos-sidebar" :className "site-sidebar" :aria-label "Sidebar")
-               rendered))))))
+               (h "div" (js-object :className "site-sidebar-inner") rendered)))))))
+
+  (defun effective-sidebar-side (sidebar-pos)
+    (if (or (= sidebar-pos "left") (= sidebar-pos "right"))
+        sidebar-pos
+      (let* ((doc (browser-document))
+             (doc-el (if (truthy? doc) (get doc :documentElement) nil))
+             (active-theme (if (truthy? doc-el) (js-call doc-el :getAttribute "data-theme") nil))
+             (layout (if (truthy? active-theme) (get theme-layouts active-theme) nil)))
+        (or-value (if (truthy? layout) (get layout :position) nil) "left"))))
 
   (defun SidebarToggle (props)
     (let* ((hidden (get props :hidden))
@@ -338,12 +355,12 @@
             (setq index (1+ index)))
           (h "div"
              (js-object :className "theme-switcher")
-             (h "label" (js-object :className "theme-switcher-label" :htmlFor "saos-theme-select") "Theme")
              (h "select"
                 (js-object
                   :id "saos-theme-select"
                   :className "theme-switcher-select"
                   :aria-label "Theme"
+                  :title "Theme"
                   :value selected
                   :onChange on-change)
                 options))))))
@@ -369,32 +386,108 @@
            (hide-on-home (and is-root (truthy? sidebar) (= (get sidebar :hideOnHome) t)))
            (has-sidebar (and (not hide-on-home) (has-sidebar-content? site recent-posts pathname)))
            (collapsible (and has-sidebar (= (get sidebar :collapsible) t)))
+           (default-hidden (and has-sidebar (= (get sidebar :defaultHidden) t)))
+           (auto-hide (if has-sidebar (get sidebar :autoHide) nil))
+           (auto-hide-enabled (and (truthy? auto-hide) (= (get auto-hide :enabled) t)))
+           (auto-hide-timeout (if auto-hide-enabled (or-value (get auto-hide :timeout) 4000) 0))
+           (auto-hide-edge (if auto-hide-enabled (or-value (get auto-hide :edgeSize) 40) 40))
            (sidebar-pos (if has-sidebar (or-value (get sidebar :position) "auto") "auto"))
            (sidebar-div (if has-sidebar (get sidebar :divider) nil))
            (theme (if (truthy? site) (get site :theme) nil))
            (has-switcher (and (truthy? theme)
                               (array? (get theme :switcher))
                               (> (get (get theme :switcher) :length) 0)))
-           (sidebar-state (useState false))
+           (sidebar-state (useState default-hidden))
            (sidebar-hidden (js-nth 0 sidebar-state))
-           (set-sidebar-hidden (js-nth 1 sidebar-state)))
+           (set-sidebar-hidden (js-nth 1 sidebar-state))
+           (hide-timer-ref (useRef nil)))
+      (useEffect
+        (lambda ()
+          (let* ((doc (browser-document))
+                 (doc-el (if (truthy? doc) (get doc :documentElement) nil)))
+            (when (truthy? doc-el)
+              (if (and has-sidebar sidebar-hidden)
+                  (js-call doc-el :setAttribute "data-sidebar-hidden" "true")
+                (js-call doc-el :removeAttribute "data-sidebar-hidden"))))
+          (js* "undefined"))
+        (js-array has-sidebar sidebar-hidden))
       (useEffect
         (lambda ()
           (when collapsible
             ((js* "((cb) => { try { cb(); } catch (_) {} })")
              (lambda ()
-               (when (= (js-call (js* "localStorage") :getItem sidebar-storage-key) "true")
-                 (js-call (get (js* "document") :documentElement) :setAttribute "data-sidebar-hidden" "true")
-                 (funcall set-sidebar-hidden t)))))
+               (let ((stored (js-call (js* "localStorage") :getItem sidebar-storage-key)))
+                 (cond
+                   ((= stored "true") (funcall set-sidebar-hidden t))
+                   ((and default-hidden (not auto-hide-enabled) (= stored "false"))
+                    (funcall set-sidebar-hidden false)))))))
           (js* "undefined"))
-        (js-array collapsible))
+        (js-array collapsible default-hidden auto-hide-enabled))
+      (useEffect
+        (lambda ()
+          (let ((win (browser-window))
+                (doc (browser-document)))
+            (if (not (and has-sidebar auto-hide-enabled (truthy? win) (truthy? doc)))
+                (js* "undefined")
+              (let* ((is-mobile?
+                       (lambda ()
+                         (let ((mm (get win :matchMedia)))
+                           (and (truthy? mm) (get (funcall mm "(max-width: 56rem)") :matches)))))
+                     (clear-hide-timer
+                       (lambda ()
+                         (when (truthy? (get hide-timer-ref :current))
+                           (funcall clear-timer (get hide-timer-ref :current))
+                           (put hide-timer-ref :current nil)))))
+                (funcall clear-hide-timer)
+                (if (not sidebar-hidden)
+                    (let* ((schedule-hide
+                             (lambda ()
+                               (funcall clear-hide-timer)
+                               (when (not (funcall is-mobile?))
+                                 (put hide-timer-ref
+                                      :current
+                                      (funcall set-timer
+                                               (lambda () (funcall set-sidebar-hidden t))
+                                               auto-hide-timeout)))))
+                           (aside-el (js-call doc :getElementById "saos-sidebar"))
+                           (events (js-array "mousemove" "pointerdown" "click" "focusin" "keydown" "wheel")))
+                      (funcall schedule-hide)
+                      (when (truthy? aside-el)
+                        (let ((idx 0))
+                          (while (< idx (get events :length))
+                            (js-call aside-el :addEventListener (js-nth idx events) schedule-hide)
+                            (setq idx (1+ idx)))))
+                      (lambda ()
+                        (funcall clear-hide-timer)
+                        (when (truthy? aside-el)
+                          (let ((idx 0))
+                            (while (< idx (get events :length))
+                              (js-call aside-el :removeEventListener (js-nth idx events) schedule-hide)
+                              (setq idx (1+ idx)))))))
+                  (let ((on-mouse-move
+                          (lambda (event)
+                            (when (not (funcall is-mobile?))
+                              (let ((side (effective-sidebar-side sidebar-pos))
+                                    (x (get event :clientX)))
+                                (when (if (= side "right")
+                                          (<= (- (get win :innerWidth) x) auto-hide-edge)
+                                        (<= x auto-hide-edge))
+                                  (funcall set-sidebar-hidden false)))))))
+                    (js-call win :addEventListener "mousemove" on-mouse-move)
+                    (lambda ()
+                      (funcall clear-hide-timer)
+                      (js-call win :removeEventListener "mousemove" on-mouse-move))))))))
+        (js-array has-sidebar auto-hide-enabled auto-hide-timeout auto-hide-edge sidebar-hidden sidebar-pos))
       (let* ((toggle-sidebar
                (lambda ()
                  (let ((next-hidden (not sidebar-hidden)))
                    (funcall set-sidebar-hidden next-hidden)
-                   (if next-hidden
-                       (js-call (get (js* "document") :documentElement) :setAttribute "data-sidebar-hidden" "true")
-                     (js-call (get (js* "document") :documentElement) :removeAttribute "data-sidebar-hidden"))
+                   (let* ((doc (browser-document))
+                          (doc-el (if (truthy? doc) (get doc :documentElement) nil)))
+                     (when (truthy? doc-el)
+                       (if next-hidden
+                           (js-call doc-el :setAttribute "data-sidebar-hidden" "true")
+                         (js-call doc-el :removeAttribute "data-sidebar-hidden"))))
                    ((js* "((cb) => { try { cb(); } catch (_) {} })")
                     (lambda ()
                       (js-call (js* "localStorage")
@@ -455,6 +548,16 @@
                        (h "main" nil (get props :children))
                        (h Sidebar (js-object :site site :pathname pathname :recentPosts recent-posts)))
                   (h "main" nil (get props :children))))
+              (edge-cue-node
+                (if (and has-sidebar auto-hide-enabled)
+                    (h "div"
+                       (js-object
+                         :className "sidebar-edge-cue"
+                         :aria-hidden "true"
+                         :onMouseEnter (lambda ()
+                                         (when sidebar-hidden
+                                           (funcall set-sidebar-hidden false)))))
+                  nil))
               (wrapper-props
                 (js-object
                   :className (if has-sidebar "global-wrapper global-wrapper--with-sidebar" "global-wrapper")
@@ -468,6 +571,7 @@
               ((= sidebar-div false) (put wrapper-props :data-sidebar-divider "false"))))
           (h "div"
              wrapper-props
+             edge-cue-node
              header-node
              body-node
              footer-node)))))
