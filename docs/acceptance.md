@@ -5,7 +5,7 @@ What the Eliscript engine swap is accepted on, and what it is not.
 - Scope: the generator, the Action packaging chain, and the minimal React
   wrapper. The swap was developed on branch `eliscript` at version `0.0.1` and
   released as `1.0.0`; the engine dependency was pinned at `0.0.1` for `v1.0.0`
-  and is now pinned at `0.1.5`.
+  and was upgraded to `0.1.5`.
 - Source identity: the commit that carries this file. Every number below was
   produced from that source, on macOS arm64, with Node 26 and Chromium 153.
 - The release is a version bump and a tag, not a claim that a runner has

@@ -13,6 +13,8 @@ import path from "node:path"
 import test from "node:test"
 import { fileURLToPath } from "node:url"
 
+import { launchChromium } from "./browser.mjs"
+
 const repositoryRoot = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
   "..",
@@ -96,8 +98,7 @@ const serve = async (root, basePath) => {
 test("every built page loads, hydrates and resolves its links", async () => {
   const { basePath, output } = await buildSite()
   const { origin, server } = await serve(output, basePath)
-  const { chromium } = await import("playwright-core")
-  const browser = await chromium.launch()
+  const browser = await launchChromium()
 
   try {
     const pages = ["/", "/hello/", "/expressive/", "/404/"]

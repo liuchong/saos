@@ -28,6 +28,8 @@ import { gzipSync } from "node:zlib"
 
 import { pathToFileURL } from "node:url"
 
+import { launchChromium } from "../tests/browser.mjs"
+
 const repositoryRoot = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
   "..",
@@ -433,23 +435,11 @@ const measurePage = async ({ basePath, browser, origin, target, runs }) => {
 }
 
 const measureBrowser = async ({ basePath, pages, outputDir, runs }) => {
-  let chromium
-
-  try {
-    ;({ chromium } = await import("playwright-core"))
-  } catch {
-    return {
-      status: "skipped",
-      reason: "playwright-core is not installed",
-      pages: [],
-    }
-  }
-
   const { server, port } = await startStaticServer(outputDir, basePath)
   const origin = `http://127.0.0.1:${port}`
 
   try {
-    const browser = await chromium.launch()
+    const browser = await launchChromium()
 
     try {
       const measured = []

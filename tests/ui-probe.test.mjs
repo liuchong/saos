@@ -13,6 +13,8 @@ import path from "node:path"
 import test from "node:test"
 import { fileURLToPath } from "node:url"
 
+import { launchChromium } from "./browser.mjs"
+
 const repositoryRoot = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
   "..",
@@ -90,8 +92,7 @@ test("a subscribed update re-renders one component where a root update re-render
   buildProbe()
 
   const { origin, server } = await serve(documentRoot)
-  const { chromium } = await import("playwright-core")
-  const browser = await chromium.launch()
+  const browser = await launchChromium()
 
   try {
     const page = await browser.newPage()
