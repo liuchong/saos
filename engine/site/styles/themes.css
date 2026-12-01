@@ -341,18 +341,72 @@
 /* Themes with a native right sidebar (honors explicit left override). */
 :is([data-theme="paper"], [data-theme="midnight"], [data-theme="forest"], [data-theme="sunset"], [data-theme="obsidian"])
   .global-wrapper--with-sidebar:not([data-sidebar-position="left"])
+  .header-brand {
+  order: 1;
+}
+
+:is([data-theme="paper"], [data-theme="midnight"], [data-theme="forest"], [data-theme="sunset"], [data-theme="obsidian"])
+  .global-wrapper--with-sidebar:not([data-sidebar-position="left"])
+  .theme-switcher {
+  order: 2;
+}
+
+:is([data-theme="paper"], [data-theme="midnight"], [data-theme="forest"], [data-theme="sunset"], [data-theme="obsidian"])
+  .global-wrapper--with-sidebar:not([data-sidebar-position="left"])
+  .sidebar-toggle {
+  order: 3;
+}
+
+:is([data-theme="paper"], [data-theme="midnight"], [data-theme="forest"], [data-theme="sunset"], [data-theme="obsidian"])
+  .global-wrapper--with-sidebar:not([data-sidebar-position="left"])
+  .sidebar-toggle svg {
+  transform: scaleX(-1);
+}
+
+:is([data-theme="paper"], [data-theme="midnight"], [data-theme="forest"], [data-theme="sunset"], [data-theme="obsidian"])
+  .global-wrapper--with-sidebar:not([data-sidebar-position="left"])
+  .sidebar-toggle::after {
+  left: auto;
+  right: 0;
+}
+
+:is([data-theme="paper"], [data-theme="midnight"], [data-theme="forest"], [data-theme="sunset"], [data-theme="obsidian"])
+  .global-wrapper--with-sidebar:not([data-sidebar-position="left"])
   .site-body {
-  grid-template-columns: minmax(0, 1fr) var(--width-sidebar);
-  grid-template-areas: "main sidebar";
+  flex-direction: row;
 }
 
 :is([data-theme="paper"], [data-theme="midnight"], [data-theme="forest"], [data-theme="sunset"], [data-theme="obsidian"])
   .global-wrapper--with-sidebar:not([data-sidebar-position="left"])
   .site-sidebar {
+  margin-right: 0;
+  margin-left: var(--sidebar-gap);
   border-right: 0;
   border-left: var(--sidebar-divider-width) solid var(--sidebar-divider-color);
   padding: var(--sidebar-card-pad);
   padding-left: calc(var(--sidebar-card-pad) + var(--sidebar-divider-pad));
+}
+
+:is([data-theme="paper"], [data-theme="midnight"], [data-theme="forest"], [data-theme="sunset"], [data-theme="obsidian"])
+  .global-wrapper--with-sidebar:not([data-sidebar-position="left"])
+  .sidebar-edge-handle {
+  left: auto;
+  right: max(10px, calc(50% - var(--maxWidth-wrapper) / 2 - 44px));
+  transform: translateY(-50%) translateX(6px);
+}
+
+:is([data-theme="paper"], [data-theme="midnight"], [data-theme="forest"], [data-theme="sunset"], [data-theme="obsidian"])
+  .global-wrapper--with-sidebar:not([data-sidebar-position="left"])
+  .sidebar-edge-handle svg {
+  transform: scaleX(-1);
+}
+
+:is([data-theme="paper"], [data-theme="midnight"], [data-theme="forest"], [data-theme="sunset"], [data-theme="obsidian"])
+  .global-wrapper--with-sidebar:not([data-sidebar-position="left"])
+  .sidebar-edge-handle::after {
+  left: auto;
+  right: calc(100% + 8px);
+  transform: translateY(-50%) translateX(4px);
 }
 
 /* Harmonize dark-mode Prism code blocks so syntax stays high-contrast. */
@@ -403,10 +457,7 @@
     .global-wrapper--with-sidebar:not([data-sidebar-position="left"])
     .site-body,
   .global-wrapper--with-sidebar[data-sidebar-position="right"] .site-body {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-areas:
-      "main"
-      "sidebar";
+    flex-direction: column;
     gap: var(--spacing-10);
   }
   :is([data-theme="paper"], [data-theme="midnight"], [data-theme="forest"], [data-theme="sunset"], [data-theme="obsidian"])
@@ -414,6 +465,8 @@
     .site-sidebar,
   .global-wrapper--with-sidebar[data-sidebar-position="right"] .site-sidebar {
     position: static;
+    width: 100%;
+    margin: 0;
     border-left: 0;
     border-right: 0;
     border-top: var(--border-width) solid var(--color-accent);
@@ -423,35 +476,56 @@
 
 [data-sidebar-hidden="true"]:is([data-theme="paper"], [data-theme="midnight"], [data-theme="forest"], [data-theme="sunset"], [data-theme="obsidian"])
   .global-wrapper--with-sidebar:not([data-sidebar-position="left"])
-  .site-body {
-  grid-template-columns: minmax(0, 1fr) 0rem;
-  gap: 0rem;
+  .site-sidebar {
+  width: 0;
+  margin-left: 0;
+  margin-right: 0;
+  padding-left: 0;
+  padding-right: 0;
+  border-color: transparent;
+  border-left-width: 0;
+  border-right-width: 0;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateX(18px);
+  transition: opacity 360ms cubic-bezier(0.4, 0, 0.2, 1),
+    border-color 300ms cubic-bezier(0.4, 0, 0.2, 1),
+    transform 480ms cubic-bezier(0.4, 0, 0.2, 1),
+    width 600ms cubic-bezier(0.4, 0, 0.2, 1) 80ms,
+    margin 600ms cubic-bezier(0.4, 0, 0.2, 1) 80ms,
+    padding 600ms cubic-bezier(0.4, 0, 0.2, 1) 80ms,
+    border-width 0ms linear 680ms,
+    visibility 0ms linear 680ms;
 }
 
 [data-sidebar-hidden="true"]:is([data-theme="paper"], [data-theme="midnight"], [data-theme="forest"], [data-theme="sunset"], [data-theme="obsidian"])
   .global-wrapper--with-sidebar:not([data-sidebar-position="left"])
-  .site-sidebar {
-  opacity: 0;
-  visibility: hidden;
-  pointer-events: none;
-  transform: translateX(14px);
-  padding: 0;
-  border-left-width: 0;
-  border-right-width: 0;
-}
-
-:is([data-theme="paper"], [data-theme="midnight"], [data-theme="forest"], [data-theme="sunset"], [data-theme="obsidian"])
-  .global-wrapper--with-sidebar:not([data-sidebar-position="left"])
-  .sidebar-edge-cue {
-  left: auto;
-  right: 6px;
+  .sidebar-edge-handle {
+  opacity: 0.72;
+  transform: translateY(-50%) translateX(0);
+  pointer-events: auto;
+  transition: opacity 280ms ease 260ms,
+    transform 320ms cubic-bezier(0.22, 1, 0.36, 1) 260ms,
+    border-color 180ms ease,
+    background-color 180ms ease,
+    color 180ms ease;
 }
 
 @media (max-width: 56rem) {
   [data-sidebar-hidden="true"]:is([data-theme="paper"], [data-theme="midnight"], [data-theme="forest"], [data-theme="sunset"], [data-theme="obsidian"])
     .global-wrapper--with-sidebar:not([data-sidebar-position="left"])
     .site-body {
-    grid-template-columns: minmax(0, 1fr);
+    flex-direction: column;
     gap: 0;
+  }
+  [data-sidebar-hidden="true"]:is([data-theme="paper"], [data-theme="midnight"], [data-theme="forest"], [data-theme="sunset"], [data-theme="obsidian"])
+    .global-wrapper--with-sidebar:not([data-sidebar-position="left"])
+    .site-sidebar {
+    width: 100%;
+    max-height: 0;
+    padding: 0;
+    border-top-width: 0;
+    transform: none;
   }
 }

@@ -15,6 +15,7 @@
   (defconst sidebar-storage-key "saos-sidebar-hidden")
   (defconst set-timer (js* "setTimeout"))
   (defconst clear-timer (js* "clearTimeout"))
+  (defconst now-ms (js* "(() => Date.now())"))
 
   (defun browser-document ()
     (js* "(typeof document !== 'undefined' ? document : null)"))
@@ -285,18 +286,57 @@
                (js-object :id "saos-sidebar" :className "site-sidebar" :aria-label "Sidebar")
                (h "div" (js-object :className "site-sidebar-inner") rendered)))))))
 
-  (defun effective-sidebar-side (sidebar-pos)
+  (defun resolve-sidebar-side (sidebar-pos theme-name)
     (if (or (= sidebar-pos "left") (= sidebar-pos "right"))
         sidebar-pos
-      (let* ((doc (browser-document))
-             (doc-el (if (truthy? doc) (get doc :documentElement) nil))
-             (active-theme (if (truthy? doc-el) (js-call doc-el :getAttribute "data-theme") nil))
-             (layout (if (truthy? active-theme) (get theme-layouts active-theme) nil)))
+      (let ((layout (if (truthy? theme-name) (get theme-layouts theme-name) nil)))
         (or-value (if (truthy? layout) (get layout :position) nil) "left"))))
+
+  (defun chinese-language? (language)
+    (and (truthy? language)
+         (= (js-call (js-call (js-call language :toLowerCase) :slice 0 2) :toString) "zh")))
+
+  (defun sidebar-action-label (language side hidden)
+    (let ((zh (chinese-language? language)))
+      (if (= side "right")
+          (if hidden
+              (if zh "← 展开右侧边栏" "← Show right sidebar")
+            (if zh "收起右侧边栏 →" "Hide right sidebar →"))
+        (if hidden
+            (if zh "展开左侧边栏 →" "Show left sidebar →")
+          (if zh "收起左侧边栏 ←" "Hide left sidebar ←")))))
+
+  (defun in-sidebar-corridor? (doc x y)
+    (let ((aside-el (js-call doc :getElementById "saos-sidebar")))
+      (if (not (truthy? aside-el))
+          false
+        (let ((rect (js-call aside-el :getBoundingClientRect)))
+          (and (>= x (- (get rect :left) 24))
+               (<= x (+ (get rect :right) 24))
+               (>= y (- (get rect :top) 24))
+               (<= y (+ (get rect :bottom) 24)))))))
+
+  (defun in-reveal-zone? (win doc side x edge-size)
+    (let* ((wrappers (js-call doc :getElementsByClassName "global-wrapper--with-sidebar"))
+           (wrapper (if (> (get wrappers :length) 0) (js-nth 0 wrappers) nil))
+           (rect (if (truthy? wrapper) (js-call wrapper :getBoundingClientRect) nil)))
+      (if (= side "right")
+          (or (<= (- (get win :innerWidth) x) edge-size)
+              (and (truthy? rect)
+                   (>= x (- (get rect :right) 8))
+                   (<= x (+ (get rect :right) 280))))
+        (or (<= x edge-size)
+            (and (truthy? rect)
+                 (<= x (+ (get rect :left) 8))
+                 (>= x (- (get rect :left) 280)))))))
 
   (defun SidebarToggle (props)
     (let* ((hidden (get props :hidden))
-           (label (if hidden "Show sidebar" "Hide sidebar")))
+           (side (or-value (get props :side) "left"))
+           (label (sidebar-action-label (get props :language) side hidden))
+           (arrow-d (if hidden
+                        "M8.5 8H13.5M11.5 6L13.5 8L11.5 10"
+                      "M13.5 8H8.5M10.5 6L8.5 8L10.5 10")))
       (h "button"
          (js-object
            :type "button"
@@ -305,16 +345,50 @@
            :aria-expanded (not hidden)
            :aria-controls "saos-sidebar"
            :title label
+           :data-tooltip label
            :onClick (get props :onToggle))
          (h "svg"
-            (js-object :width 16 :height 16 :viewBox "0 0 16 16" :fill "none" :aria-hidden "true")
-            (h "rect" (js-object :x 1.5 :y 2.5 :width 13 :height 11 :rx 2 :stroke "currentColor" :strokeWidth 1.4))
-            (h "line" (js-object :x1 6 :y1 2.5 :x2 6 :y2 13.5 :stroke "currentColor" :strokeWidth 1.4))))))
+            (js-object :width 18 :height 16 :viewBox "0 0 18 16" :fill "none" :aria-hidden "true")
+            (h "rect" (js-object :x 1.5 :y 2.5 :width 15 :height 11 :rx 2 :stroke "currentColor" :strokeWidth 1.4))
+            (h "line" (js-object :x1 6 :y1 2.5 :x2 6 :y2 13.5 :stroke "currentColor" :strokeWidth 1.4))
+            (h "path" (js-object
+                        :d arrow-d
+                        :stroke "currentColor"
+                        :strokeWidth 1.4
+                        :strokeLinecap "round"
+                        :strokeLinejoin "round"))))))
+
+  (defun SidebarEdgeHandle (props)
+    (let* ((side (or-value (get props :side) "left"))
+           (label (sidebar-action-label (get props :language) side t)))
+      (h "button"
+         (js-object
+           :type "button"
+           :className "sidebar-edge-handle"
+           :aria-label label
+           :title label
+           :data-tooltip label
+           :onClick (get props :onReveal)
+           :onMouseEnter (get props :onHoverReveal))
+         (h "svg"
+            (js-object :width 16 :height 24 :viewBox "0 0 16 24" :fill "none" :aria-hidden "true")
+            (h "path" (js-object
+                        :d "M5.5 5V19"
+                        :stroke "currentColor"
+                        :strokeWidth 1.5
+                        :strokeLinecap "round"))
+            (h "path" (js-object
+                        :d "M9 8.5L12.5 12L9 15.5"
+                        :stroke "currentColor"
+                        :strokeWidth 1.5
+                        :strokeLinecap "round"
+                        :strokeLinejoin "round"))))))
 
   ;; ---------------------------------------------------------- theme switcher
 
   (defun ThemeSwitcher (props)
     (let* ((theme (get props :theme))
+           (on-theme-change (get props :onThemeChange))
            (switcher (if (truthy? theme) (get theme :switcher) nil))
            (enabled (and (array? switcher) (> (get switcher :length) 0)))
            (default-name (or-value (if (truthy? theme) (get theme :name) nil) "classic"))
@@ -332,7 +406,9 @@
                      (setq saved stored)))))
               (when (truthy? saved)
                 (js-call (get (js* "document") :documentElement) :setAttribute "data-theme" saved)
-                (funcall set-selected saved))))
+                (funcall set-selected saved)
+                (when (truthy? on-theme-change)
+                  (funcall on-theme-change saved)))))
           (js* "undefined"))
         (js-array enabled default-name))
       (if (not enabled)
@@ -346,7 +422,9 @@
                     (js-call (get (js* "document") :documentElement) :setAttribute "data-theme" next-theme)
                     ((js* "((cb) => { try { cb(); } catch (_) {} })")
                      (lambda ()
-                       (js-call (js* "localStorage") :setItem theme-storage-key next-theme)))))))
+                       (js-call (js* "localStorage") :setItem theme-storage-key next-theme)))
+                    (when (truthy? on-theme-change)
+                      (funcall on-theme-change next-theme))))))
           (while (< index (get switcher :length))
             (let ((name (js-nth index switcher)))
               (js-call options
@@ -389,18 +467,28 @@
            (default-hidden (and has-sidebar (= (get sidebar :defaultHidden) t)))
            (auto-hide (if has-sidebar (get sidebar :autoHide) nil))
            (auto-hide-enabled (and (truthy? auto-hide) (= (get auto-hide :enabled) t)))
-           (auto-hide-timeout (if auto-hide-enabled (or-value (get auto-hide :timeout) 4000) 0))
-           (auto-hide-edge (if auto-hide-enabled (or-value (get auto-hide :edgeSize) 40) 40))
+           (auto-hide-timeout (if auto-hide-enabled (or-value (get auto-hide :timeout) 3000) 0))
+           (auto-hide-leave (if auto-hide-enabled (or-value (get auto-hide :leaveDelay) 450) 0))
+           (auto-hide-reveal (if auto-hide-enabled (or-value (get auto-hide :revealDelay) 120) 0))
+           (auto-hide-edge (if auto-hide-enabled (or-value (get auto-hide :edgeSize) 48) 48))
            (sidebar-pos (if has-sidebar (or-value (get sidebar :position) "auto") "auto"))
            (sidebar-div (if has-sidebar (get sidebar :divider) nil))
            (theme (if (truthy? site) (get site :theme) nil))
+           (default-theme-name (or-value (if (truthy? theme) (get theme :name) nil) "classic"))
            (has-switcher (and (truthy? theme)
                               (array? (get theme :switcher))
                               (> (get (get theme :switcher) :length) 0)))
+           (theme-state (useState default-theme-name))
+           (active-theme (js-nth 0 theme-state))
+           (set-active-theme (js-nth 1 theme-state))
+           (active-side (resolve-sidebar-side sidebar-pos active-theme))
            (sidebar-state (useState default-hidden))
            (sidebar-hidden (js-nth 0 sidebar-state))
            (set-sidebar-hidden (js-nth 1 sidebar-state))
-           (hide-timer-ref (useRef nil)))
+           (hide-timer-ref (useRef nil))
+           (reveal-timer-ref (useRef nil))
+           (leave-pending-ref (useRef false))
+           (cooldown-until-ref (useRef 0)))
       (useEffect
         (lambda ()
           (let* ((doc (browser-document))
@@ -437,50 +525,110 @@
                        (lambda ()
                          (when (truthy? (get hide-timer-ref :current))
                            (funcall clear-timer (get hide-timer-ref :current))
-                           (put hide-timer-ref :current nil)))))
+                           (put hide-timer-ref :current nil))))
+                     (clear-reveal-timer
+                       (lambda ()
+                         (when (truthy? (get reveal-timer-ref :current))
+                           (funcall clear-timer (get reveal-timer-ref :current))
+                           (put reveal-timer-ref :current nil)))))
                 (funcall clear-hide-timer)
+                (funcall clear-reveal-timer)
+                (put leave-pending-ref :current false)
                 (if (not sidebar-hidden)
                     (let* ((schedule-hide
-                             (lambda ()
+                             (lambda (delay)
                                (funcall clear-hide-timer)
                                (when (not (funcall is-mobile?))
                                  (put hide-timer-ref
                                       :current
                                       (funcall set-timer
-                                               (lambda () (funcall set-sidebar-hidden t))
-                                               auto-hide-timeout)))))
+                                               (lambda ()
+                                                 (put leave-pending-ref :current false)
+                                                 (funcall set-sidebar-hidden t))
+                                               delay)))))
+                           (reset-idle
+                             (lambda ()
+                               (put leave-pending-ref :current false)
+                               (funcall schedule-hide auto-hide-timeout)))
+                           (on-window-move
+                             (lambda (event)
+                               (when (not (funcall is-mobile?))
+                                 (if (or (in-sidebar-corridor? doc (get event :clientX) (get event :clientY))
+                                         (in-reveal-zone? win doc active-side (get event :clientX) auto-hide-edge))
+                                     (funcall reset-idle)
+                                   (when (not (get leave-pending-ref :current))
+                                     (put leave-pending-ref :current t)
+                                     (funcall schedule-hide auto-hide-leave))))))
                            (aside-el (js-call doc :getElementById "saos-sidebar"))
-                           (events (js-array "mousemove" "pointerdown" "click" "focusin" "keydown" "wheel")))
-                      (funcall schedule-hide)
+                           (on-focus-out
+                             (lambda (event)
+                               (let ((related (get event :relatedTarget)))
+                                 (when (and (truthy? aside-el)
+                                            (not (and (truthy? related) (js-call aside-el :contains related)))
+                                            (not (get leave-pending-ref :current)))
+                                   (put leave-pending-ref :current t)
+                                   (funcall schedule-hide auto-hide-leave)))))
+                           (events (js-array "pointerdown" "click" "focusin" "keydown" "wheel")))
+                      (funcall reset-idle)
+                      (js-call win :addEventListener "mousemove" on-window-move)
                       (when (truthy? aside-el)
+                        (js-call aside-el :addEventListener "focusout" on-focus-out)
                         (let ((idx 0))
                           (while (< idx (get events :length))
-                            (js-call aside-el :addEventListener (js-nth idx events) schedule-hide)
+                            (js-call aside-el :addEventListener (js-nth idx events) reset-idle)
                             (setq idx (1+ idx)))))
                       (lambda ()
                         (funcall clear-hide-timer)
+                        (funcall clear-reveal-timer)
+                        (js-call win :removeEventListener "mousemove" on-window-move)
                         (when (truthy? aside-el)
+                          (js-call aside-el :removeEventListener "focusout" on-focus-out)
                           (let ((idx 0))
                             (while (< idx (get events :length))
-                              (js-call aside-el :removeEventListener (js-nth idx events) schedule-hide)
+                              (js-call aside-el :removeEventListener (js-nth idx events) reset-idle)
                               (setq idx (1+ idx)))))))
                   (let ((on-mouse-move
                           (lambda (event)
                             (when (not (funcall is-mobile?))
-                              (let ((side (effective-sidebar-side sidebar-pos))
-                                    (x (get event :clientX)))
-                                (when (if (= side "right")
-                                          (<= (- (get win :innerWidth) x) auto-hide-edge)
-                                        (<= x auto-hide-edge))
-                                  (funcall set-sidebar-hidden false)))))))
+                              (if (< (funcall now-ms) (get cooldown-until-ref :current))
+                                  (funcall clear-reveal-timer)
+                                (if (in-reveal-zone? win doc active-side (get event :clientX) auto-hide-edge)
+                                    (when (nil? (get reveal-timer-ref :current))
+                                      (if (= auto-hide-reveal 0)
+                                          (funcall set-sidebar-hidden false)
+                                        (put reveal-timer-ref
+                                             :current
+                                             (funcall set-timer
+                                                      (lambda ()
+                                                        (put reveal-timer-ref :current nil)
+                                                        (funcall set-sidebar-hidden false))
+                                                      auto-hide-reveal))))
+                                  (funcall clear-reveal-timer)))))))
                     (js-call win :addEventListener "mousemove" on-mouse-move)
                     (lambda ()
                       (funcall clear-hide-timer)
+                      (funcall clear-reveal-timer)
                       (js-call win :removeEventListener "mousemove" on-mouse-move))))))))
-        (js-array has-sidebar auto-hide-enabled auto-hide-timeout auto-hide-edge sidebar-hidden sidebar-pos))
+        (js-array has-sidebar
+                  auto-hide-enabled
+                  auto-hide-timeout
+                  auto-hide-leave
+                  auto-hide-reveal
+                  auto-hide-edge
+                  sidebar-hidden
+                  active-side))
       (let* ((toggle-sidebar
                (lambda ()
                  (let ((next-hidden (not sidebar-hidden)))
+                   (when (truthy? (get hide-timer-ref :current))
+                     (funcall clear-timer (get hide-timer-ref :current))
+                     (put hide-timer-ref :current nil))
+                   (when (truthy? (get reveal-timer-ref :current))
+                     (funcall clear-timer (get reveal-timer-ref :current))
+                     (put reveal-timer-ref :current nil))
+                   (put leave-pending-ref :current false)
+                   (when next-hidden
+                     (put cooldown-until-ref :current (+ (funcall now-ms) 450)))
                    (funcall set-sidebar-hidden next-hidden)
                    (let* ((doc (browser-document))
                           (doc-el (if (truthy? doc) (get doc :documentElement) nil)))
@@ -494,6 +642,29 @@
                                :setItem
                                sidebar-storage-key
                                (if next-hidden "true" "false")))))))
+             (reveal-from-handle
+               (lambda ()
+                 (when (truthy? (get reveal-timer-ref :current))
+                   (funcall clear-timer (get reveal-timer-ref :current))
+                   (put reveal-timer-ref :current nil))
+                 (put cooldown-until-ref :current 0)
+                 (funcall set-sidebar-hidden false)))
+             (hover-reveal-from-handle
+               (lambda ()
+                 (when (and sidebar-hidden
+                            auto-hide-enabled
+                            (>= (funcall now-ms) (get cooldown-until-ref :current))
+                            (nil? (get reveal-timer-ref :current)))
+                   (let ((delay (if (< auto-hide-reveal 60) auto-hide-reveal 60)))
+                     (if (= delay 0)
+                         (funcall set-sidebar-hidden false)
+                       (put reveal-timer-ref
+                            :current
+                            (funcall set-timer
+                                     (lambda ()
+                                       (put reveal-timer-ref :current nil)
+                                       (funcall set-sidebar-hidden false))
+                                     delay)))))))
              (home-url (with-base-path "/" (get site :basePath)))
              (header (if is-root
                          (h "h1" (js-object :className "main-heading")
@@ -531,15 +702,19 @@
                 (if (or has-switcher collapsible)
                     (h "header"
                        (js-object :className "global-header global-header--with-controls")
-                       header
-                       (h "div"
-                          (js-object :className "header-controls")
-                          (if collapsible
-                              (h SidebarToggle (js-object :hidden sidebar-hidden :onToggle toggle-sidebar))
-                            nil)
-                          (if has-switcher
-                              (h ThemeSwitcher (js-object :theme theme))
-                            nil)))
+                       (h "div" (js-object :className "header-brand") header)
+                       (if collapsible
+                           (h SidebarToggle
+                              (js-object
+                                :hidden sidebar-hidden
+                                :side active-side
+                                :language (get site :language)
+                                :onToggle toggle-sidebar))
+                         nil)
+                       (if has-switcher
+                           (h ThemeSwitcher
+                              (js-object :theme theme :onThemeChange set-active-theme))
+                         nil))
                   (h "header" (js-object :className "global-header") header)))
               (body-node
                 (if has-sidebar
@@ -548,15 +723,15 @@
                        (h "main" nil (get props :children))
                        (h Sidebar (js-object :site site :pathname pathname :recentPosts recent-posts)))
                   (h "main" nil (get props :children))))
-              (edge-cue-node
-                (if (and has-sidebar auto-hide-enabled)
-                    (h "div"
+              (edge-handle-node
+                (if (and has-sidebar (or auto-hide-enabled collapsible))
+                    (h SidebarEdgeHandle
                        (js-object
-                         :className "sidebar-edge-cue"
-                         :aria-hidden "true"
-                         :onMouseEnter (lambda ()
-                                         (when sidebar-hidden
-                                           (funcall set-sidebar-hidden false)))))
+                         :hidden sidebar-hidden
+                         :side active-side
+                         :language (get site :language)
+                         :onReveal reveal-from-handle
+                         :onHoverReveal hover-reveal-from-handle))
                   nil))
               (wrapper-props
                 (js-object
@@ -571,7 +746,7 @@
               ((= sidebar-div false) (put wrapper-props :data-sidebar-divider "false"))))
           (h "div"
              wrapper-props
-             edge-cue-node
+             edge-handle-node
              header-node
              body-node
              footer-node)))))
@@ -625,4 +800,4 @@
         (js-array config))
       (if enabled (h "div" (js-object :ref holder)) nil)))
 
-  (export Seo Bio Layout Sidebar SidebarToggle ThemeSwitcher GiscusComments))
+  (export Seo Bio Layout Sidebar SidebarToggle SidebarEdgeHandle ThemeSwitcher GiscusComments))

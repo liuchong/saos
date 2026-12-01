@@ -515,7 +515,7 @@ test("multi-section sidebar, 10 built-in themes, custom tokens/cssFile, and Them
     assert.ok(collapsedState.wrapperWidthAfter < wrapperWidthBefore)
 
     await page.click(".sidebar-toggle")
-    await page.waitForTimeout(380)
+    await page.waitForTimeout(860)
     const restoredAside = await page.evaluate(() => {
       const asideStyles = getComputedStyle(
         document.querySelector(".site-sidebar"),
@@ -713,7 +713,7 @@ test("multi-section sidebar, 10 built-in themes, custom tokens/cssFile, and Them
   }
 })
 
-test("sidebar auto-hide inactivity timeout, edge-swipe reveal, defaultHidden, and transition centering in Chromium", async () => {
+test("sidebar auto-hide inactivity timeout, edge-swipe reveal, defaultHidden, directional controls, and transition centering in Chromium", async () => {
   compileEngine()
 
   const [autoHideWorkspace, defaultHiddenWorkspace] = await Promise.all([
@@ -721,7 +721,7 @@ test("sidebar auto-hide inactivity timeout, edge-swipe reveal, defaultHidden, an
   title: "Auto Hide Site",
   sidebar: {
     collapsible: true,
-    autoHide: { timeout: 900, edgeSize: 40 },
+    autoHide: { timeout: 1200, leaveDelay: 200, revealDelay: 80, edgeSize: 48 },
     sections: [
       { type: "recent-posts", title: "Posts", limit: 3 },
     ],
@@ -774,57 +774,93 @@ test("sidebar auto-hide inactivity timeout, edge-swipe reveal, defaultHidden, an
       if (msg.type() === "warning") warnings.push(msg.text())
     })
 
-    // 1. Auto-hide on inactivity timeout + CSS transition + edge reveal on classic (left).
+    // 1. Spatial toggle position + directional arrow tooltip + smooth transition + inactivity timeout on classic (left).
     await page.goto(`${autoServer.origin}/`, { waitUntil: "load" })
-    await page.waitForSelector(".sidebar-edge-cue")
+    await page.waitForSelector(".sidebar-edge-handle")
     const initial = await page.evaluate(() => {
       const aside = document.querySelector(".site-sidebar")
       const styles = getComputedStyle(aside)
+      const toggle = document.querySelector(".sidebar-toggle")
+      const brand = document.querySelector(".header-brand")
+      const handle = document.querySelector(".sidebar-edge-handle")
       return {
         attr: document.documentElement.getAttribute("data-sidebar-hidden"),
         visibility: styles.visibility,
         transitionDuration: styles.transitionDuration,
+        toggleLeft: toggle.getBoundingClientRect().left,
+        brandLeft: brand.getBoundingClientRect().left,
+        toggleTooltip: toggle.getAttribute("data-tooltip"),
+        handleTooltip: handle.getAttribute("data-tooltip"),
       }
     })
     assert.equal(initial.attr, null)
     assert.equal(initial.visibility, "visible")
-    assert.notEqual(initial.transitionDuration, "0s")
+    assert.ok(parseFloat(initial.transitionDuration) >= 0.7)
+    assert.ok(initial.toggleLeft < initial.brandLeft)
+    assert.equal(initial.toggleTooltip, "Hide left sidebar ←")
+    assert.equal(initial.handleTooltip, "Show left sidebar →")
 
-    // Wait past 900ms timeout + 320ms animation to settle.
-    await page.waitForTimeout(1300)
+    // Wait past 1200ms timeout + 680ms transition to settle.
+    await page.waitForTimeout(1950)
     const afterTimeout = await page.evaluate(() => {
       const aside = document.querySelector(".site-sidebar")
       const styles = getComputedStyle(aside)
+      const handle = document.querySelector(".sidebar-edge-handle")
       return {
         attr: document.documentElement.getAttribute("data-sidebar-hidden"),
         visibility: styles.visibility,
         opacity: styles.opacity,
-        wrapperWidth: document
+        wrapperRect: document
           .querySelector(".global-wrapper")
-          .getBoundingClientRect().width,
+          .getBoundingClientRect(),
+        handleLeft: handle.getBoundingClientRect().left,
       }
     })
     assert.equal(afterTimeout.attr, "true")
     assert.equal(afterTimeout.visibility, "hidden")
     assert.equal(afterTimeout.opacity, "0")
-    assert.ok(afterTimeout.wrapperWidth < 760)
+    assert.ok(afterTimeout.wrapperRect.width < 760)
+    assert.ok(afterTimeout.handleLeft < 640)
 
-    // Swipe cursor to left edge -> reveals immediately.
-    await page.mouse.move(10, 300)
-    await page.waitForTimeout(380)
-    const afterLeftEdge = await page.evaluate(() => ({
-      attr: document.documentElement.getAttribute("data-sidebar-hidden"),
-      visibility: getComputedStyle(document.querySelector(".site-sidebar"))
-        .visibility,
-    }))
-    assert.deepEqual(afterLeftEdge, { attr: null, visibility: "visible" })
+    // Move cursor into the sidebar footprint corridor beside the centered article (not all the way to 10px edge!).
+    const corridorX = Math.max(60, afterTimeout.wrapperRect.left - 40)
+    await page.mouse.move(corridorX, 300)
+    await page.waitForTimeout(280)
+    await page.mouse.move(Math.max(40, corridorX - 10), 310)
+    const midReveal = await page.evaluate(() => {
+      const aside = document.querySelector(".site-sidebar")
+      const styles = getComputedStyle(aside)
+      return {
+        attr: document.documentElement.getAttribute("data-sidebar-hidden"),
+        width: aside.getBoundingClientRect().width,
+        opacity: styles.opacity,
+      }
+    })
+    assert.equal(midReveal.attr, null)
+    assert.ok(midReveal.width > 0 && midReveal.width < 210)
+    assert.ok(parseFloat(midReveal.opacity) < 0.65)
 
-    // Keep moving mouse inside #saos-sidebar for > 900ms -> resets timer and stays open.
+    await page.waitForTimeout(700)
+    const afterCorridorReveal = await page.evaluate(() => {
+      const styles = getComputedStyle(document.querySelector(".site-sidebar"))
+      return {
+        attr: document.documentElement.getAttribute("data-sidebar-hidden"),
+        visibility: styles.visibility,
+        opacity: styles.opacity,
+      }
+    })
+    assert.deepEqual(afterCorridorReveal, {
+      attr: null,
+      visibility: "visible",
+      opacity: "1",
+    })
+
+    // Keep moving mouse inside #saos-sidebar for > 1200ms -> resets idle timer and stays open.
     const box = await page.locator("#saos-sidebar").boundingBox()
     assert.ok(box && box.width > 100)
     for (let i = 0; i < 6; i += 1) {
       await page.mouse.move(box.x + 20 + i * 8, box.y + 30)
-      await page.waitForTimeout(200)
+      await page.waitForTimeout(250)
     }
     assert.equal(
       await page.evaluate(() =>
@@ -833,9 +869,13 @@ test("sidebar auto-hide inactivity timeout, edge-swipe reveal, defaultHidden, an
       null,
     )
 
-    // Move cursor to center away from sidebar -> auto-hides after timeout.
+    // Move cursor onto <main> and keep wiggling over <main> -> leaveDelay (200ms) still hides smoothly!
     await page.mouse.move(640, 300)
-    await page.waitForTimeout(1200)
+    await page.waitForTimeout(80)
+    await page.mouse.move(655, 315)
+    await page.waitForTimeout(80)
+    await page.mouse.move(670, 330)
+    await page.waitForTimeout(950)
     assert.equal(
       await page.evaluate(() =>
         document.documentElement.getAttribute("data-sidebar-hidden"),
@@ -843,27 +883,50 @@ test("sidebar auto-hide inactivity timeout, edge-swipe reveal, defaultHidden, an
       "true",
     )
 
-    // Switch to right-affinity theme (paper), let it auto-hide, then sweep right edge to reveal.
+    // Switch to right-affinity theme (paper): verify toggle flips right, tooltip mirrors, and right corridor reveals.
     await page.selectOption("#saos-theme-select", "paper")
-    await page.mouse.move(640, 300)
-    await page.waitForTimeout(1200)
-    assert.equal(
-      await page.evaluate(() =>
-        document.documentElement.getAttribute("data-sidebar-hidden"),
-      ),
-      "true",
-    )
-    await page.mouse.move(1270, 300)
-    await page.waitForTimeout(380)
-    assert.equal(
-      await page.evaluate(() =>
-        document.documentElement.getAttribute("data-sidebar-hidden"),
-      ),
-      null,
-    )
+    await page.waitForTimeout(450)
+    const paperHiddenState = await page.evaluate(() => {
+      const toggle = document.querySelector(".sidebar-toggle")
+      const brand = document.querySelector(".header-brand")
+      const handle = document.querySelector(".sidebar-edge-handle")
+      return {
+        attr: document.documentElement.getAttribute("data-sidebar-hidden"),
+        toggleLeft: toggle.getBoundingClientRect().left,
+        brandLeft: brand.getBoundingClientRect().left,
+        toggleTooltip: toggle.getAttribute("data-tooltip"),
+        handleTooltip: handle.getAttribute("data-tooltip"),
+        handleLeft: handle.getBoundingClientRect().left,
+        wrapperRect: document
+          .querySelector(".global-wrapper")
+          .getBoundingClientRect(),
+      }
+    })
+    assert.equal(paperHiddenState.attr, "true")
+    assert.ok(paperHiddenState.toggleLeft > paperHiddenState.brandLeft)
+    assert.equal(paperHiddenState.toggleTooltip, "← Show right sidebar")
+    assert.equal(paperHiddenState.handleTooltip, "← Show right sidebar")
+    assert.ok(paperHiddenState.handleLeft > 640)
 
-    // 2. defaultHidden: true renders hidden & centered at frame 0 and reveals on edge swipe.
-    await page.goto(`${defaultServer.origin}/`, { waitUntil: "networkidle" })
+    await page.mouse.move(
+      Math.min(1220, paperHiddenState.wrapperRect.right + 40),
+      300,
+    )
+    await page.waitForTimeout(950)
+    const paperRevealed = await page.evaluate(() => ({
+      attr: document.documentElement.getAttribute("data-sidebar-hidden"),
+      toggleTooltip: document
+        .querySelector(".sidebar-toggle")
+        .getAttribute("data-tooltip"),
+    }))
+    assert.deepEqual(paperRevealed, {
+      attr: null,
+      toggleTooltip: "Hide right sidebar →",
+    })
+
+    // 2. defaultHidden: true renders hidden & centered at frame 0 and reveals on edge-handle click.
+    await page.goto(`${defaultServer.origin}/`, { waitUntil: "load" })
+    await page.waitForSelector(".sidebar-edge-handle")
     const defaultHiddenState = await page.evaluate(() => ({
       attr: document.documentElement.getAttribute("data-sidebar-hidden"),
       visibility: getComputedStyle(document.querySelector(".site-sidebar"))
@@ -876,14 +939,30 @@ test("sidebar auto-hide inactivity timeout, edge-swipe reveal, defaultHidden, an
     assert.equal(defaultHiddenState.visibility, "hidden")
     assert.ok(defaultHiddenState.wrapperWidth < 760)
 
-    await page.mouse.move(10, 300)
-    await page.waitForTimeout(380)
+    await page.click(".sidebar-edge-handle")
+    await page.waitForTimeout(860)
     assert.equal(
       await page.evaluate(() =>
         document.documentElement.getAttribute("data-sidebar-hidden"),
       ),
       null,
     )
+
+    // Reduced-motion browser setting must not cancel reveal transitions into a 0ms snap.
+    await page.emulateMedia({ reducedMotion: "reduce" })
+    const reducedMotionDurations = await page.evaluate(() => ({
+      aside: parseFloat(
+        getComputedStyle(document.querySelector(".site-sidebar"))
+          .transitionDuration,
+      ),
+      wrapper: parseFloat(
+        getComputedStyle(document.querySelector(".global-wrapper"))
+          .transitionDuration,
+      ),
+    }))
+    assert.ok(reducedMotionDurations.aside >= 0.7)
+    assert.ok(reducedMotionDurations.wrapper >= 0.7)
+    await page.emulateMedia({ reducedMotion: "no-preference" })
 
     assert.deepEqual(errors, [])
     assert.deepEqual(warnings, [])
@@ -994,8 +1073,10 @@ test("protective unit checks for config and theme normalization", async () => {
   assert.equal(autoSidebar.sidebar.defaultHidden, true)
   assert.deepEqual(autoSidebar.sidebar.autoHide, {
     enabled: true,
-    timeout: 4000,
-    edgeSize: 40,
+    timeout: 3000,
+    leaveDelay: 450,
+    revealDelay: 120,
+    edgeSize: 48,
   })
   assert.equal(autoSidebar.sidebar.sections.length, 3)
   assert.equal(autoSidebar.sidebar.sections[0].titleHref, "/")
@@ -1020,6 +1101,8 @@ test("protective unit checks for config and theme normalization", async () => {
   assert.deepEqual(withOverrides.sidebar.autoHide, {
     enabled: false,
     timeout: 0,
+    leaveDelay: 0,
+    revealDelay: 0,
     edgeSize: 0,
   })
   assert.equal(withOverrides.sidebar.sections[0].limit, 5)
@@ -1027,13 +1110,20 @@ test("protective unit checks for config and theme normalization", async () => {
 
   const withCustomAutoHide = mergeSiteConfig({
     sidebar: {
-      autoHide: { timeout: 2500, edgeSize: 32 },
+      autoHide: {
+        timeout: 2500,
+        leaveDelay: 300,
+        revealDelay: 0,
+        edgeSize: 32,
+      },
       sections: [{ type: "recent-posts" }],
     },
   })
   assert.deepEqual(withCustomAutoHide.sidebar.autoHide, {
     enabled: true,
     timeout: 2500,
+    leaveDelay: 300,
+    revealDelay: 0,
     edgeSize: 32,
   })
 

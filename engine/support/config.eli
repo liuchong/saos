@@ -130,18 +130,30 @@
 
   (defun normalize-sidebar-auto-hide (raw)
     (cond
-      ((= raw false) (js-object :enabled false :timeout 0 :edgeSize 0))
+      ((= raw false)
+       (js-object :enabled false :timeout 0 :leaveDelay 0 :revealDelay 0 :edgeSize 0))
       ((funcall is-object? raw)
        (if (= (get raw :enabled) false)
-           (js-object :enabled false :timeout 0 :edgeSize 0)
+           (js-object :enabled false :timeout 0 :leaveDelay 0 :revealDelay 0 :edgeSize 0)
          (let ((timeout (if (funcall valid-positive-int? (get raw :timeout))
                             (get raw :timeout)
-                          4000))
+                          3000))
+               (leave-delay (if (funcall valid-limit? (get raw :leaveDelay))
+                                (get raw :leaveDelay)
+                              450))
+               (reveal-delay (if (funcall valid-limit? (get raw :revealDelay))
+                                 (get raw :revealDelay)
+                               120))
                (edge-size (if (funcall valid-positive-int? (get raw :edgeSize))
                               (get raw :edgeSize)
-                            40)))
-           (js-object :enabled t :timeout timeout :edgeSize edge-size))))
-      (t (js-object :enabled t :timeout 4000 :edgeSize 40))))
+                            48)))
+           (js-object
+             :enabled t
+             :timeout timeout
+             :leaveDelay leave-delay
+             :revealDelay reveal-delay
+             :edgeSize edge-size))))
+      (t (js-object :enabled t :timeout 3000 :leaveDelay 450 :revealDelay 120 :edgeSize 48))))
 
   (defun normalize-sidebar (raw)
     (if (or (not (funcall is-object? raw)) (= raw false))
