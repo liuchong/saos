@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "description": "A source-first, self-building React blog for GitHub Actions.",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "author": "刘冲",
   "engines": {
     "node": ">=24"
