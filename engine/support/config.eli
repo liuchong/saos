@@ -4,15 +4,25 @@
 ;; object, with the same keys, as the JavaScript engine it replaces.
 
 (module saos.support.config
-  (import "node:fs" existsSync)
+  (import "node:fs" existsSync readFileSync)
+  (import "node:path" :as Path)
   (import "node:url" pathToFileURL)
-  (import "./host.eli" truthy?)
+  (import "../site/themes.eli"
+          sanitize-style-text
+          theme-names
+          theme-tokens-css
+          valid-theme-name?)
+  (import "./host.eli" array? or-value truthy?)
   (import "./paths.eli" normalize-base-path)
 
   (defconst object-assign (js* "Object.assign"))
   (defconst now (js* "(() => Date.now())"))
   (defconst import-module (js* "((url) => import(url))"))
   (defconst object-has (js* "((object, key) => Object.prototype.hasOwnProperty.call(object, key))"))
+  (defconst valid-limit? (js* "((value) => Number.isInteger(value) && value >= 0)"))
+  (defconst delete-key (js* "((object, key) => { delete object[key]; })"))
+  (defconst is-string? (js* "((value) => typeof value === 'string')"))
+  (defconst is-object? (js* "((value) => Boolean(value) && typeof value === 'object' && !Array.isArray(value))"))
 
   (defun default-site-config ()
     (js-object
@@ -47,6 +57,123 @@
   ;; its name, so this would never find the property it was asked about.
   (defun is-disabled? (source key)
     (and (has-own? source key) (= (get source key) false)))
+
+  (defun optional-label (section key default-value)
+    (if (has-own? section key)
+        (let ((val (get section key)))
+          (if (and (funcall is-string? val) (> (get val :length) 0))
+              val
+            ""))
+      default-value))
+
+  (defun normalize-recent-posts-section (raw)
+    (let* ((raw-limit (get raw :limit))
+           (limit (if (funcall valid-limit? raw-limit) raw-limit 5)))
+      (if (= limit 0)
+          nil
+        (js-object
+          :type "recent-posts"
+          :title (or-value (get raw :title) "Recent Posts")
+          :limit limit
+          :moreLabel (optional-label raw "moreLabel" "More")
+          :moreHref (optional-label raw "moreHref" "/")))))
+
+  (defun normalize-sidebar-link-items (raw-items)
+    (let ((items (js-array)))
+      (when (array? raw-items)
+        (let ((index 0))
+          (while (< index (get raw-items :length))
+            (let ((item (js-nth index raw-items)))
+              (when (and (truthy? item)
+                         (truthy? (get item :label))
+                         (truthy? (get item :href)))
+                (js-call items
+                         :push
+                         (js-object
+                           :label (get item :label)
+                           :href (get item :href)
+                           :description (or-value (get item :description) "")))))
+            (setq index (1+ index)))))
+      items))
+
+  (defun normalize-links-section (raw)
+    (let* ((raw-limit (get raw :limit))
+           (limit (if (funcall valid-limit? raw-limit) raw-limit nil))
+           (items (normalize-sidebar-link-items (get raw :items))))
+      (if (or (= (get items :length) 0) (= limit 0))
+          nil
+        (js-object
+          :type "links"
+          :title (or-value (get raw :title) "Links")
+          :limit limit
+          :moreLabel (optional-label raw "moreLabel" "")
+          :moreHref (optional-label raw "moreHref" "")
+          :items items))))
+
+  (defun normalize-sidebar-section (raw)
+    (if (or (not (funcall is-object? raw)) (= raw false))
+        nil
+      (let ((section-type (get raw :type)))
+        (cond
+          ((= section-type "recent-posts") (normalize-recent-posts-section raw))
+          ((= section-type "links") (normalize-links-section raw))
+          (t nil)))))
+
+  (defun normalize-sidebar (raw)
+    (if (or (not (funcall is-object? raw)) (= raw false))
+        nil
+      (let ((position (if (= (get raw :position) "left") "left" "right"))
+            (raw-sections (get raw :sections))
+            (sections (js-array)))
+        (when (array? raw-sections)
+          (let ((index 0))
+            (while (< index (get raw-sections :length))
+              (let ((normalized (normalize-sidebar-section (js-nth index raw-sections))))
+                (when (truthy? normalized)
+                  (js-call sections :push normalized)))
+              (setq index (1+ index)))))
+        (if (= (get sections :length) 0)
+            nil
+          (js-object :position position :sections sections)))))
+
+  (defun normalize-theme-switcher (raw)
+    (cond
+      ((= raw t) (js-call theme-names :slice))
+      ((array? raw)
+       (let ((seen (js-array))
+             (index 0))
+         (while (< index (get raw :length))
+           (let ((name (js-nth index raw)))
+             (when (and (valid-theme-name? name)
+                        (not (js-call seen :includes name)))
+               (js-call seen :push name)))
+           (setq index (1+ index)))
+         (if (> (get seen :length) 0) seen false)))
+      (t false)))
+
+  (defun normalize-theme (raw)
+    (cond
+      ((or (not (truthy? raw)) (= raw false)) nil)
+      ((funcall is-string? raw)
+       (js-object :name (if (valid-theme-name? raw) raw "classic")))
+      ((funcall is-object? raw)
+       (let* ((name (if (valid-theme-name? (get raw :name))
+                        (get raw :name)
+                      "classic"))
+              (switcher (normalize-theme-switcher (get raw :switcher)))
+              (tokens-css (theme-tokens-css (get raw :tokens)))
+              (extra-css (sanitize-style-text (get raw :css)))
+              (parts (js-call (js-array tokens-css extra-css)
+                              :filter
+                              (js* "Boolean")))
+              (custom-css (js-call parts :join "\n"))
+              (result (js-object :name name)))
+         (when (array? switcher)
+           (put result :switcher switcher))
+         (when (> (get custom-css :length) 0)
+           (put result :customCss custom-css))
+         result))
+      (t nil)))
 
   (defun merge-site-config (raw)
     (let* ((source (or raw (js-object)))
@@ -89,10 +216,37 @@
                         (js-object)))))
       (put merged
            :basePath
-           (normalize-base-path (if (truthy? (get source :basePath))
-                                    (get source :basePath)
-                                  "/")))
+           (normalize-base-path (get merged :basePath)))
+      (if (has-own? source "sidebar")
+          (let ((normalized (normalize-sidebar (get source :sidebar))))
+            (if (truthy? normalized)
+                (put merged :sidebar normalized)
+              (funcall delete-key merged "sidebar")))
+        (funcall delete-key merged "sidebar"))
+      (if (has-own? source "theme")
+          (let ((normalized-theme (normalize-theme (get source :theme))))
+            (if (truthy? normalized-theme)
+                (put merged :theme normalized-theme)
+              (funcall delete-key merged "theme")))
+        (funcall delete-key merged "theme"))
       merged))
+
+  (defun resolve-theme-css-file (raw config-path)
+    (let ((theme-cfg (if (truthy? raw) (get raw :theme) nil)))
+      (if (not (and (funcall is-object? theme-cfg)
+                    (funcall is-string? (get theme-cfg :cssFile))
+                    (> (get (get theme-cfg :cssFile) :length) 0)))
+          raw
+        (let* ((file-path (js-call Path :resolve (js-call Path :dirname config-path) (get theme-cfg :cssFile)))
+               (file-css (if (existsSync file-path) (readFileSync file-path "utf8") ""))
+               (inline-css (if (funcall is-string? (get theme-cfg :css)) (get theme-cfg :css) ""))
+               (combined (js-call (js-call (js-array inline-css file-css) :filter (js* "Boolean"))
+                                  :join
+                                  "\n"))
+               (next-theme (funcall object-assign (js-object) theme-cfg (js-object :css combined)))
+               (next-raw (funcall object-assign (js-object) raw (js-object :theme next-theme))))
+          (funcall delete-key next-theme "cssFile")
+          next-raw))))
 
   (defasync load-site-config (config-path base-path)
     (let ((raw (js-object)))
@@ -101,9 +255,10 @@
                (loaded (await (funcall import-module url))))
           (setq raw (if (truthy? (get loaded :default))
                         (get loaded :default)
-                      (if (truthy? (get loaded :site)) (get loaded :site) (js-object))))))
+                      (if (truthy? (get loaded :site)) (get loaded :site) (js-object))))
+          (setq raw (resolve-theme-css-file raw config-path))))
       (when (truthy? base-path)
         (setq raw (funcall object-assign (js-object) raw (js-object :basePath base-path))))
       (merge-site-config raw)))
 
-  (export default-site-config merge-site-config load-site-config))
+  (export default-site-config merge-site-config load-site-config normalize-sidebar normalize-theme))

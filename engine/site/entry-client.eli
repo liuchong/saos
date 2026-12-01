@@ -9,6 +9,7 @@
   (import "@fontsource/merriweather")
   (import "./styles/normalize.css")
   (import "./styles/style.css")
+  (import "./styles/themes.css")
   (import "prismjs/themes/prism.css")
   (import "react-dom/client" createRoot hydrateRoot)
   (import "../support/host.eli" truthy?)

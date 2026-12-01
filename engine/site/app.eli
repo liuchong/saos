@@ -1,7 +1,7 @@
 ;; The page shell, ported from src/App.jsx.
 
 (module saos.site.app
-  (import "../support/host.eli" or-value truthy?)
+  (import "../support/host.eli" array? or-value truthy?)
   (import "../support/paths.eli" with-base-path strip-base-path)
   (import "../ui/element.eli" h h-keyed)
   (import "./components.eli" Layout Bio Seo GiscusComments)
@@ -41,18 +41,45 @@
 
   (defun with-base-slash? (value) (js-call value :endsWith "/"))
 
+  (defun sidebar-recent-posts (site posts-descending)
+    (let* ((sidebar (get site :sidebar))
+           (sections (if (truthy? sidebar) (get sidebar :sections) nil))
+           (max-limit 0))
+      (when (array? sections)
+        (let ((index 0))
+          (while (< index (get sections :length))
+            (let ((section (js-nth index sections)))
+              (when (and (truthy? section)
+                         (= (get section :type) "recent-posts")
+                         (> (get section :limit) max-limit))
+                (setq max-limit (get section :limit))))
+            (setq index (1+ index)))))
+      (if (> max-limit 0)
+          (js-call (js-call posts-descending :slice 0 max-limit)
+                   :map
+                   (lambda (post)
+                     (js-object
+                       :slug (get post :slug)
+                       :title (get post :title)
+                       :date (get post :date))))
+        nil)))
+
   (defun resolve-page (pathname site-data)
     (let* ((site (get site-data :site))
-           (normalized (normalize-pathname pathname (get site :basePath))))
+           (normalized (normalize-pathname pathname (get site :basePath)))
+           (recent (sidebar-recent-posts site (get site-data :postsDescending))))
       (if (= normalized "/")
-          (js-object
-            :type "home"
-            :pathname "/"
-            :site site
-            :posts (get site-data :postsDescending)
-            :seo (js-object
-                   :title "All posts"
-                   :description (get site :description)))
+          (let ((home (js-object
+                        :type "home"
+                        :pathname "/"
+                        :site site
+                        :posts (get site-data :postsDescending)
+                        :seo (js-object
+                               :title "All posts"
+                               :description (get site :description)))))
+            (when (truthy? recent)
+              (put home :recentPosts recent))
+            home)
         (let* ((posts (get site-data :posts))
                (index 0)
                (found nil))
@@ -61,27 +88,33 @@
               (setq found (js-nth index posts)))
             (setq index (1+ index)))
           (if (truthy? found)
-              (js-object
-                :type "post"
-                :pathname normalized
-                :site site
-                :post found
-                :previous (or (get (get site-data :postsBySlug)
-                                   (get found :previousSlug))
-                              nil)
-                :next (or (get (get site-data :postsBySlug) (get found :nextSlug))
-                          nil)
-                :seo (js-object
-                       :title (get found :title)
-                       :description (or-value (get found :description)
-                                              (get found :excerpt))))
-            (js-object
-              :type "not-found"
-              :pathname normalized
-              :site site
-              :seo (js-object
-                     :title "404: Not Found"
-                     :description (get site :description))))))))
+              (let ((post-page (js-object
+                                 :type "post"
+                                 :pathname normalized
+                                 :site site
+                                 :post found
+                                 :previous (or (get (get site-data :postsBySlug)
+                                                    (get found :previousSlug))
+                                               nil)
+                                 :next (or (get (get site-data :postsBySlug) (get found :nextSlug))
+                                           nil)
+                                 :seo (js-object
+                                        :title (get found :title)
+                                        :description (or-value (get found :description)
+                                                               (get found :excerpt))))))
+                (when (truthy? recent)
+                  (put post-page :recentPosts recent))
+                post-page)
+            (let ((not-found (js-object
+                               :type "not-found"
+                               :pathname normalized
+                               :site site
+                               :seo (js-object
+                                      :title "404: Not Found"
+                                      :description (get site :description)))))
+              (when (truthy? recent)
+                (put not-found :recentPosts recent))
+              not-found))))))
 
   (defun BlogIndex (props)
     (let* ((page (get props :page))
@@ -90,7 +123,10 @@
            (site-title (or-value (get site :title) "Title")))
       (if (= (get posts :length) 0)
           (h Layout
-             (js-object :pathname (get page :pathname) :site site :title site-title)
+             (js-object :pathname (get page :pathname)
+                        :site site
+                        :title site-title
+                        :recentPosts (get page :recentPosts))
              (h Bio (js-object :author (get site :author) :basePath (get site :basePath)))
              (h "p" nil "No blog posts found."))
         (let ((items (js-array))
@@ -127,7 +163,10 @@
                                      :itemProp "description")))))))
               (setq index (1+ index)))
           (h Layout
-             (js-object :pathname (get page :pathname) :site site :title site-title)
+             (js-object :pathname (get page :pathname)
+                        :site site
+                        :title site-title
+                        :recentPosts (get page :recentPosts))
              (h Bio (js-object :author (get site :author) :basePath (get site :basePath)))
              (h "ol" (js-object :style (js-object :listStyle "none")) items))))))
 
@@ -137,7 +176,10 @@
            (post (get page :post))
            (site-title (or-value (get site :title) "Title")))
       (h Layout
-         (js-object :pathname (get page :pathname) :site site :title site-title)
+         (js-object :pathname (get page :pathname)
+                    :site site
+                    :title site-title
+                    :recentPosts (get page :recentPosts))
          (h "article"
             (js-object
               :className "blog-post"
@@ -184,7 +226,10 @@
            (site (get page :site))
            (site-title (or-value (get site :title) "Title")))
       (h Layout
-         (js-object :pathname (get page :pathname) :site site :title site-title)
+         (js-object :pathname (get page :pathname)
+                    :site site
+                    :title site-title
+                    :recentPosts (get page :recentPosts))
          (h "h1" nil "404: Not Found")
          (h "p" nil "You just hit a route that doesn't exist... the sadness."))))
 

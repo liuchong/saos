@@ -1,0 +1,106 @@
+;; Built-in site themes and CSS custom property serialization.
+;;
+;; Browser-safe: must stay free of node:* imports so Vite can bundle it.
+
+(module saos.site.themes
+  (import "../support/host.eli" array? truthy?)
+
+  (defconst theme-storage-key "saos-theme")
+
+  (defconst theme-names
+    (js-array
+      "classic"
+      "paper"
+      "ink"
+      "midnight"
+      "forest"
+      "nordic"
+      "terminal"
+      "sunset"
+      "obsidian"
+      "brutalist"))
+
+  (defconst theme-labels
+    (js-object
+      :classic "Classic"
+      :paper "Paper"
+      :ink "Ink"
+      :midnight "Midnight"
+      :forest "Forest"
+      :nordic "Nordic"
+      :terminal "Terminal"
+      :sunset "Sunset"
+      :obsidian "Obsidian"
+      :brutalist "Brutalist"))
+
+  (defconst token-property-map
+    (js-array
+      (js-array "bg" "--color-bg")
+      (js-array "surface" "--color-surface")
+      (js-array "surfaceHover" "--color-surface-hover")
+      (js-array "primary" "--color-primary")
+      (js-array "text" "--color-text")
+      (js-array "textLight" "--color-text-light")
+      (js-array "heading" "--color-heading")
+      (js-array "headingBlack" "--color-heading-black")
+      (js-array "border" "--color-accent")
+      (js-array "codeBg" "--color-code-bg")
+      (js-array "codeText" "--color-code-text")
+      (js-array "fontBody" "--font-body")
+      (js-array "fontHeading" "--font-heading")
+      (js-array "radiusSm" "--radius-sm")
+      (js-array "radiusMd" "--radius-md")
+      (js-array "borderWidth" "--border-width")
+      (js-array "shadowCard" "--shadow-card")
+      (js-array "maxWidth" "--maxWidth-wrapper")
+      (js-array "layoutMaxWidth" "--maxWidth-layout")
+      (js-array "sidebarWidth" "--width-sidebar")))
+
+  (defconst is-string? (js* "((value) => typeof value === 'string')"))
+  (defconst strip-style-close (js* "((value) => String(value).replace(/<\\/style/gi, '<\\\\/style'))"))
+  (defconst safe-css-value (js* "((value) => String(value).replace(/[\\r\\n;{}<>]/g, ' ').trim())"))
+
+  (defun valid-theme-name? (name)
+    (and (truthy? name)
+         (funcall is-string? name)
+         (js-call theme-names :includes name)))
+
+  (defun theme-label (name)
+    (if (and (truthy? name) (truthy? (get theme-labels name)))
+        (get theme-labels name)
+      name))
+
+  (defun sanitize-style-text (value)
+    (if (and (truthy? value) (funcall is-string? value))
+        (let ((trimmed (js-call value :trim)))
+          (if (> (get trimmed :length) 0)
+              (funcall strip-style-close trimmed)
+            ""))
+      ""))
+
+  (defun theme-tokens-css (tokens)
+    (if (not (truthy? tokens))
+        ""
+      (let ((declarations (js-array))
+            (index 0))
+        (while (< index (get token-property-map :length))
+          (let* ((pair (js-nth index token-property-map))
+                 (key (js-nth 0 pair))
+                 (prop (js-nth 1 pair))
+                 (raw-val (get tokens key)))
+            (when (and (truthy? raw-val) (not (= raw-val false)))
+              (let ((cleaned (funcall safe-css-value raw-val)))
+                (when (> (get cleaned :length) 0)
+                  (js-call declarations :push (str "  " prop ": " cleaned ";"))))))
+          (setq index (1+ index)))
+        (if (= (get declarations :length) 0)
+            ""
+          (str ":root {\n" (js-call declarations :join "\n") "\n}")))))
+
+  (export theme-names
+          theme-labels
+          theme-storage-key
+          valid-theme-name?
+          theme-label
+          sanitize-style-text
+          theme-tokens-css))

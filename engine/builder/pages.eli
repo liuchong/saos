@@ -7,7 +7,8 @@
   (import "node:fs" copyFileSync mkdirSync readFileSync writeFileSync)
   (import "node:path" :as Path)
   (import "../site/app.eli" App PageHead)
-  (import "../support/host.eli" or-value truthy?)
+  (import "../site/themes.eli" theme-storage-key)
+  (import "../support/host.eli" array? or-value truthy?)
   (import "../support/paths.eli" strip-slashes with-base-path)
   (import "../ui/element.eli" h)
   (import "../ui/server.eli" document-markup static-markup)
@@ -64,9 +65,33 @@
         (js-object :slug (get post :slug) :title (get post :title))
       nil))
 
+  (defun sidebar-recent-posts (site posts-descending)
+    (let* ((sidebar (get site :sidebar))
+           (sections (if (truthy? sidebar) (get sidebar :sections) nil))
+           (max-limit 0))
+      (when (array? sections)
+        (let ((index 0))
+          (while (< index (get sections :length))
+            (let ((section (js-nth index sections)))
+              (when (and (truthy? section)
+                         (= (get section :type) "recent-posts")
+                         (> (get section :limit) max-limit))
+                (setq max-limit (get section :limit))))
+            (setq index (1+ index)))))
+      (if (> max-limit 0)
+          (js-call (js-call posts-descending :slice 0 max-limit)
+                   :map
+                   (lambda (post)
+                     (js-object
+                       :slug (get post :slug)
+                       :title (get post :title)
+                       :date (get post :date))))
+        nil)))
+
   (defun build-page-data (site-data)
     (let* ((site (get site-data :site))
            (by-slug (get site-data :postsBySlug))
+           (recent (sidebar-recent-posts site (get site-data :postsDescending)))
            (home (js-object
                    :type "home"
                    :pathname "/"
@@ -78,31 +103,35 @@
            (pages (js-array home))
            (source (get site-data :posts))
            (index 0))
+      (when (truthy? recent)
+        (put home :recentPosts recent))
       (while (< index (get source :length))
-        (let* ((post (js-nth index source)))
-          (js-call pages
-                   :push
-                   (js-object
-                     :type "post"
-                     :pathname (get post :slug)
-                     :site site
-                     :post post
-                     :previous (linked-post (get by-slug (get post :previousSlug)))
-                     :next (linked-post (get by-slug (get post :nextSlug)))
-                     :seo (js-object
-                            :title (get post :title)
-                            :description (or-value (get post :description)
-                                                  (get post :excerpt))))))
+        (let* ((post (js-nth index source))
+               (post-page (js-object
+                            :type "post"
+                            :pathname (get post :slug)
+                            :site site
+                            :post post
+                            :previous (linked-post (get by-slug (get post :previousSlug)))
+                            :next (linked-post (get by-slug (get post :nextSlug)))
+                            :seo (js-object
+                                   :title (get post :title)
+                                   :description (or-value (get post :description)
+                                                         (get post :excerpt))))))
+          (when (truthy? recent)
+            (put post-page :recentPosts recent))
+          (js-call pages :push post-page))
         (setq index (1+ index)))
-      (js-call pages
-               :push
-               (js-object
-                 :type "not-found"
-                 :pathname "/404/"
-                 :site site
-                 :seo (js-object
-                        :title "404: Not Found"
-                        :description (get site :description))))
+      (let ((not-found (js-object
+                         :type "not-found"
+                         :pathname "/404/"
+                         :site site
+                         :seo (js-object
+                                :title "404: Not Found"
+                                :description (get site :description)))))
+        (when (truthy? recent)
+          (put not-found :recentPosts recent))
+        (js-call pages :push not-found))
       pages))
 
   (defun output-file (output-dir page)
@@ -137,9 +166,29 @@
       :head (static-markup (h PageHead (js-object :page page)))
       :html (document-markup (h App (js-object :page page)))))
 
+  (defun theme-init-script (switcher)
+    (if (not (and (array? switcher) (> (get switcher :length) 0)))
+        nil
+      (let ((allowed-json (serialize-for-script switcher))
+            (key-json (serialize-for-script theme-storage-key)))
+        (str "<script>(function(){try{var s=localStorage.getItem(" key-json
+             ");var a=" allowed-json
+             ";if(s&&a.indexOf(s)!==-1){document.documentElement.setAttribute(\"data-theme\",s)}}catch(_){}})()</script>"))))
+
   (defun render-html (rendered page template tags)
-    (let ((page-data-script (str "window.__SAOS_PAGE_DATA__ = "
-                                 (serialize-for-script page))))
+    (let* ((site (get page :site))
+           (theme (if (truthy? site) (get site :theme) nil))
+           (theme-name (if (and (truthy? theme) (truthy? (get theme :name)))
+                           (str " data-theme=\"" (escape-attribute (get theme :name)) "\"")
+                         ""))
+           (custom-style (if (and (truthy? theme) (truthy? (get theme :customCss)))
+                             (str "<style data-saos-theme=\"custom\">" (get theme :customCss) "</style>")
+                           nil))
+           (theme-script (if (truthy? theme)
+                             (theme-init-script (get theme :switcher))
+                           nil))
+           (page-data-script (str "window.__SAOS_PAGE_DATA__ = "
+                                  (serialize-for-script page))))
       (js-call
         (js-call
           (js-call
@@ -147,10 +196,10 @@
               (js-call template
                        :replace
                        "<html lang=\"en\">"
-                       (str "<html lang=\"" (escape-attribute (get (get page :site) :language)) "\">"))
+                       (str "<html lang=\"" (escape-attribute (get site :language)) "\"" theme-name ">"))
               :replace
               "<!--blog-head-->"
-              (js-call (js-call (js-array (get tags :styles) (get rendered :head))
+              (js-call (js-call (js-array (get tags :styles) custom-style theme-script (get rendered :head))
                                 :filter
                                 (js* "Boolean"))
                        :join

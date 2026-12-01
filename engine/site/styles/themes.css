@@ -1,0 +1,232 @@
+/* Built-in site themes (10 cohesive presets, with classic as the default). */
+
+[data-theme="classic"] {
+  --color-bg: #ffffff;
+  --color-surface: #ffffff;
+  --color-surface-hover: rgba(0, 91, 153, 0.06);
+  --color-primary: #005b99;
+  --color-text: #2e353f;
+  --color-text-light: #4f5969;
+  --color-heading: #1a202c;
+  --color-heading-black: #000000;
+  --color-accent: #d1dce5;
+  --color-code-bg: #f5f2f0;
+  --color-code-text: #2e353f;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --border-width: 1px;
+  --shadow-card: none;
+}
+
+[data-theme="paper"] {
+  --color-bg: #faf6ef;
+  --color-surface: #f4ede1;
+  --color-surface-hover: #ebe0ce;
+  --color-primary: #9a3412;
+  --color-text: #3a2e26;
+  --color-text-light: #6e5d51;
+  --color-heading: #231914;
+  --color-heading-black: #17100c;
+  --color-accent: #dfd3c0;
+  --color-code-bg: #efe6d8;
+  --color-code-text: #45291c;
+  --radius-sm: 3px;
+  --radius-md: 5px;
+  --border-width: 1px;
+  --shadow-card: 0 1px 2px rgba(35, 25, 20, 0.05);
+}
+
+[data-theme="ink"] {
+  color-scheme: dark;
+  --color-bg: #11161d;
+  --color-surface: #18202a;
+  --color-surface-hover: #212c3a;
+  --color-primary: #63b3ed;
+  --color-text: #d6dee8;
+  --color-text-light: #93a3b8;
+  --color-heading: #f1f5f9;
+  --color-heading-black: #ffffff;
+  --color-accent: #2b3847;
+  --color-code-bg: #0b0f14;
+  --color-code-text: #d6dee8;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --border-width: 1px;
+  --shadow-card: 0 2px 8px rgba(0, 0, 0, 0.28);
+}
+
+[data-theme="midnight"] {
+  color-scheme: dark;
+  --color-bg: #0b0f1e;
+  --color-surface: #131932;
+  --color-surface-hover: #1b2446;
+  --color-primary: #a78bfa;
+  --color-text: #d8ddf0;
+  --color-text-light: #939ec2;
+  --color-heading: #eef2ff;
+  --color-heading-black: #ffffff;
+  --color-accent: #273156;
+  --color-code-bg: #080b16;
+  --color-code-text: #e2e8f0;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --border-width: 1px;
+  --shadow-card: 0 4px 16px rgba(4, 6, 18, 0.35);
+}
+
+[data-theme="forest"] {
+  --color-bg: #f3f7f2;
+  --color-surface: #e8f0e6;
+  --color-surface-hover: #dce8d9;
+  --color-primary: #1f6f50;
+  --color-text: #22342b;
+  --color-text-light: #4c6457;
+  --color-heading: #14241c;
+  --color-heading-black: #0c1712;
+  --color-accent: #c5d6c2;
+  --color-code-bg: #e1ebde;
+  --color-code-text: #1c3026;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --border-width: 1px;
+  --shadow-card: 0 1px 3px rgba(20, 36, 28, 0.06);
+}
+
+[data-theme="nordic"] {
+  --color-bg: #f4f7fa;
+  --color-surface: #ffffff;
+  --color-surface-hover: #e7eef6;
+  --color-primary: #2b5c8f;
+  --color-text: #2e3440;
+  --color-text-light: #5c677d;
+  --color-heading: #1e2430;
+  --color-heading-black: #0f141c;
+  --color-accent: #d8e1ec;
+  --color-code-bg: #e8eef5;
+  --color-code-text: #243040;
+  --font-body: var(--fontFamily-sans);
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --border-width: 1px;
+  --shadow-card: 0 1px 3px rgba(30, 36, 48, 0.05);
+}
+
+[data-theme="terminal"] {
+  color-scheme: dark;
+  --color-bg: #0c100d;
+  --color-surface: #121914;
+  --color-surface-hover: #19241c;
+  --color-primary: #4ade80;
+  --color-text: #cde7d3;
+  --color-text-light: #82ad8d;
+  --color-heading: #e8faec;
+  --color-heading-black: #ffffff;
+  --color-accent: #243b2a;
+  --color-code-bg: #070a08;
+  --color-code-text: #86efac;
+  --font-body: var(--fontFamily-mono);
+  --font-heading: var(--fontFamily-mono);
+  --radius-sm: 2px;
+  --radius-md: 2px;
+  --border-width: 1px;
+  --shadow-card: none;
+}
+
+[data-theme="sunset"] {
+  --color-bg: #fff8f3;
+  --color-surface: #ffefe5;
+  --color-surface-hover: #fde2d2;
+  --color-primary: #c2410c;
+  --color-text: #3d2419;
+  --color-text-light: #7c513e;
+  --color-heading: #29160e;
+  --color-heading-black: #170a05;
+  --color-accent: #f1cdb8;
+  --color-code-bg: #fbe7d9;
+  --color-code-text: #452113;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --border-width: 1px;
+  --shadow-card: 0 2px 6px rgba(194, 65, 12, 0.08);
+}
+
+[data-theme="obsidian"] {
+  color-scheme: dark;
+  --color-bg: #070709;
+  --color-surface: #111115;
+  --color-surface-hover: #1b1b22;
+  --color-primary: #38bdf8;
+  --color-text: #e2e2e8;
+  --color-text-light: #9494a3;
+  --color-heading: #fafafa;
+  --color-heading-black: #ffffff;
+  --color-accent: #272730;
+  --color-code-bg: #0d0d11;
+  --color-code-text: #e2e8f0;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --border-width: 1px;
+  --shadow-card: none;
+}
+
+[data-theme="brutalist"] {
+  --color-bg: #f5f5f0;
+  --color-surface: #ffffff;
+  --color-surface-hover: #fff3b0;
+  --color-primary: #d9261c;
+  --color-text: #111111;
+  --color-text-light: #444444;
+  --color-heading: #000000;
+  --color-heading-black: #000000;
+  --color-accent: #111111;
+  --color-code-bg: #111111;
+  --color-code-text: #f5f5f0;
+  --font-heading: var(--fontFamily-sans);
+  --radius-sm: 0px;
+  --radius-md: 0px;
+  --border-width: 2px;
+  --shadow-card: 3px 3px 0 #111111;
+}
+
+/* Harmonize dark-mode Prism code blocks so syntax stays high-contrast. */
+[data-theme="ink"] code[class*="language-"],
+[data-theme="ink"] pre[class*="language-"],
+[data-theme="midnight"] code[class*="language-"],
+[data-theme="midnight"] pre[class*="language-"],
+[data-theme="terminal"] code[class*="language-"],
+[data-theme="terminal"] pre[class*="language-"],
+[data-theme="obsidian"] code[class*="language-"],
+[data-theme="obsidian"] pre[class*="language-"] {
+  background: var(--color-code-bg);
+  color: var(--color-code-text);
+  text-shadow: none;
+}
+
+[data-theme="ink"] .token.comment,
+[data-theme="midnight"] .token.comment,
+[data-theme="terminal"] .token.comment,
+[data-theme="obsidian"] .token.comment {
+  color: #7c8ca1;
+}
+
+[data-theme="ink"] .token.operator,
+[data-theme="midnight"] .token.operator,
+[data-theme="terminal"] .token.operator,
+[data-theme="obsidian"] .token.operator {
+  background: transparent;
+  color: #94a3b8;
+}
+
+[data-theme="ink"] .token.keyword,
+[data-theme="midnight"] .token.keyword,
+[data-theme="terminal"] .token.keyword,
+[data-theme="obsidian"] .token.keyword {
+  color: #93c5fd;
+}
+
+[data-theme="ink"] .token.string,
+[data-theme="midnight"] .token.string,
+[data-theme="terminal"] .token.string,
+[data-theme="obsidian"] .token.string {
+  color: #86efac;
+}
