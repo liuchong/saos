@@ -158,14 +158,13 @@ const serve = async root => {
 test("multi-section sidebar, 10 built-in themes, custom tokens/cssFile, and ThemeSwitcher work end-to-end in Chromium", async () => {
   compileEngine()
 
-  const rightWorkspace = await createFixtureWorkspace(
+  const autoWorkspace = await createFixtureWorkspace(
     `export default {
   title: "Test Site",
   description: "Testing sidebar and themes",
   siteUrl: "https://example.com",
   author: { name: "Ada", summary: "writes software." },
   sidebar: {
-    position: "right",
     sections: [
       {
         type: "links",
@@ -208,40 +207,54 @@ test("multi-section sidebar, 10 built-in themes, custom tokens/cssFile, and Them
     `:root { --saos-custom-css-loaded: "yes"; }`,
   )
 
-  const leftDisabledWorkspaces = await Promise.all([
-    createFixtureWorkspace(`export default {
-  title: "Left Sidebar Site",
+  const [rightDividerWorkspace, leftBorderlessWorkspace, disabledWorkspace] =
+    await Promise.all([
+      createFixtureWorkspace(`export default {
+  title: "Explicit Right Divider Site",
   sidebar: {
-    position: "left",
+    position: "right",
+    divider: true,
     sections: [
       { type: "recent-posts", title: "Posts", limit: 3 },
     ],
   },
-  theme: "midnight",
+  theme: "paper",
 }
 `),
-    createFixtureWorkspace(`export default {
+      createFixtureWorkspace(`export default {
+  title: "Explicit Left Borderless Site",
+  sidebar: {
+    position: "left",
+    divider: false,
+    sections: [
+      { type: "recent-posts", title: "Posts", limit: 3 },
+    ],
+  },
+  theme: "nordic",
+}
+`),
+      createFixtureWorkspace(`export default {
   title: "No Sidebar Site",
   sidebar: false,
   theme: false,
 }
 `),
-  ])
-
-  const [leftWorkspace, disabledWorkspace] = leftDisabledWorkspaces
+    ])
 
   let server
   let browser
 
   try {
     const html = await fs.readFile(
-      path.join(rightWorkspace.output, "index.html"),
+      path.join(autoWorkspace.output, "index.html"),
       "utf8",
     )
     assert.match(html, /data-theme="paper"/)
     assert.match(html, /<style data-saos-theme="custom">/)
     assert.match(html, /--maxWidth-wrapper: 44rem/)
     assert.match(html, /--saos-custom-css-loaded/)
+    assert.doesNotMatch(html, /data-sidebar-position=/)
+    assert.doesNotMatch(html, /data-sidebar-divider=/)
 
     const disabledHtml = await fs.readFile(
       path.join(disabledWorkspace.output, "index.html"),
@@ -253,13 +266,14 @@ test("multi-section sidebar, 10 built-in themes, custom tokens/cssFile, and Them
     assert.doesNotMatch(disabledHtml, /theme-switcher/)
 
     const leftHtml = await fs.readFile(
-      path.join(leftWorkspace.output, "index.html"),
+      path.join(leftBorderlessWorkspace.output, "index.html"),
       "utf8",
     )
-    assert.match(leftHtml, /global-wrapper--sidebar-left/)
-    assert.match(leftHtml, /data-theme="midnight"/)
+    assert.match(leftHtml, /data-sidebar-position="left"/)
+    assert.match(leftHtml, /data-sidebar-divider="false"/)
+    assert.match(leftHtml, /data-theme="nordic"/)
 
-    server = await serve(rightWorkspace.output)
+    server = await serve(autoWorkspace.output)
     browser = await launchChromium()
     const context = await browser.newContext({
       viewport: { width: 1280, height: 800 },
@@ -347,18 +361,57 @@ test("multi-section sidebar, 10 built-in themes, custom tokens/cssFile, and Them
     )
     assert.equal(activePostHref, "/third-post/")
 
-    // Cycle all 10 built-in themes through ThemeSwitcher and verify distinct backgrounds.
+    // Cycle all 10 built-in themes through ThemeSwitcher and verify auto layout + divider behavior.
     const backgrounds = new Map()
+    const autoLayouts = new Map()
     for (const theme of builtinThemes) {
       await page.selectOption("#saos-theme-select", theme)
-      const visual = await page.evaluate(() => ({
-        theme: document.documentElement.getAttribute("data-theme"),
-        bg: getComputedStyle(document.body).backgroundColor,
-      }))
+      const visual = await page.evaluate(() => {
+        const aside = document.querySelector(".site-sidebar")
+        const main = document.querySelector("main")
+        const asideStyles = getComputedStyle(aside)
+        return {
+          theme: document.documentElement.getAttribute("data-theme"),
+          bg: getComputedStyle(document.body).backgroundColor,
+          side:
+            aside.getBoundingClientRect().left <
+            main.getBoundingClientRect().left
+              ? "left"
+              : "right",
+          borderLeftWidth: asideStyles.borderLeftWidth,
+          borderRightWidth: asideStyles.borderRightWidth,
+        }
+      })
       assert.equal(visual.theme, theme)
       backgrounds.set(theme, visual.bg)
+      autoLayouts.set(theme, visual)
     }
     assert.ok(new Set(backgrounds.values()).size >= 8)
+
+    for (const rightBorderless of ["classic", "paper", "obsidian"]) {
+      const state = autoLayouts.get(rightBorderless)
+      assert.equal(state.side, "right")
+      assert.equal(state.borderLeftWidth, "0px")
+      assert.equal(state.borderRightWidth, "0px")
+    }
+
+    assert.equal(autoLayouts.get("nordic").side, "left")
+    assert.equal(autoLayouts.get("nordic").borderRightWidth, "1px")
+    assert.equal(autoLayouts.get("ink").side, "left")
+    assert.equal(autoLayouts.get("ink").borderRightWidth, "1px")
+    assert.equal(autoLayouts.get("brutalist").side, "left")
+    assert.equal(autoLayouts.get("brutalist").borderRightWidth, "2px")
+
+    // Check mobile collapse (< 56rem) while on a left-affinity theme (nordic).
+    await page.selectOption("#saos-theme-select", "nordic")
+    await page.setViewportSize({ width: 375, height: 800 })
+    const nordicMobileBoxes = await page.evaluate(() => ({
+      mainBottom: document.querySelector("main").getBoundingClientRect().bottom,
+      asideTop: document.querySelector(".site-sidebar").getBoundingClientRect()
+        .top,
+    }))
+    assert.ok(nordicMobileBoxes.asideTop >= nordicMobileBoxes.mainBottom - 1)
+    await page.setViewportSize({ width: 1280, height: 800 })
 
     // Switch to brutalist, reload, and verify localStorage persistence.
     await page.selectOption("#saos-theme-select", "brutalist")
@@ -374,30 +427,49 @@ test("multi-section sidebar, 10 built-in themes, custom tokens/cssFile, and Them
       storage: "brutalist",
     })
 
-    // Check mobile collapse (< 56rem) places sidebar cleanly below main content.
-    await page.setViewportSize({ width: 375, height: 800 })
-    const mobileBoxes = await page.evaluate(() => ({
-      mainBottom: document.querySelector("main").getBoundingClientRect().bottom,
-      asideTop: document.querySelector(".site-sidebar").getBoundingClientRect()
-        .top,
-    }))
-    assert.ok(mobileBoxes.asideTop >= mobileBoxes.mainBottom - 1)
-
-    // Also inspect left sidebar workspace visually in browser.
-    const leftServer = await serve(leftWorkspace.output)
+    // Check explicit overrides in browser:
+    // 1) paper + position: "right" + divider: true
+    // 2) nordic + position: "left" + divider: false
+    const rightServer = await serve(rightDividerWorkspace.output)
+    const leftServer = await serve(leftBorderlessWorkspace.output)
     try {
-      await page.setViewportSize({ width: 1280, height: 800 })
+      await page.goto(`${rightServer.origin}/`, { waitUntil: "networkidle" })
+      const rightOverride = await page.evaluate(() => {
+        const aside = document.querySelector(".site-sidebar")
+        const main = document.querySelector("main")
+        return {
+          side:
+            aside.getBoundingClientRect().left >
+            main.getBoundingClientRect().left
+              ? "right"
+              : "left",
+          borderLeftWidth: getComputedStyle(aside).borderLeftWidth,
+          theme: document.documentElement.getAttribute("data-theme"),
+        }
+      })
+      assert.equal(rightOverride.side, "right")
+      assert.notEqual(rightOverride.borderLeftWidth, "0px")
+      assert.equal(rightOverride.theme, "paper")
+
       await page.goto(`${leftServer.origin}/`, { waitUntil: "networkidle" })
-      const leftPositions = await page.evaluate(() => ({
-        asideLeft: document
-          .querySelector(".site-sidebar")
-          .getBoundingClientRect().left,
-        mainLeft: document.querySelector("main").getBoundingClientRect().left,
-        theme: document.documentElement.getAttribute("data-theme"),
-      }))
-      assert.ok(leftPositions.asideLeft < leftPositions.mainLeft)
-      assert.equal(leftPositions.theme, "midnight")
+      const leftOverride = await page.evaluate(() => {
+        const aside = document.querySelector(".site-sidebar")
+        const main = document.querySelector("main")
+        return {
+          side:
+            aside.getBoundingClientRect().left <
+            main.getBoundingClientRect().left
+              ? "left"
+              : "right",
+          borderRightWidth: getComputedStyle(aside).borderRightWidth,
+          theme: document.documentElement.getAttribute("data-theme"),
+        }
+      })
+      assert.equal(leftOverride.side, "left")
+      assert.equal(leftOverride.borderRightWidth, "0px")
+      assert.equal(leftOverride.theme, "nordic")
     } finally {
+      await rightServer.close()
       await leftServer.close()
     }
 
@@ -406,10 +478,21 @@ test("multi-section sidebar, 10 built-in themes, custom tokens/cssFile, and Them
   } finally {
     if (browser) await browser.close()
     if (server) await server.close()
-    await fs.rm(rightWorkspace.workspace, { recursive: true, force: true })
-    await fs.rm(rightWorkspace.output, { recursive: true, force: true })
-    await fs.rm(leftWorkspace.workspace, { recursive: true, force: true })
-    await fs.rm(leftWorkspace.output, { recursive: true, force: true })
+    await fs.rm(autoWorkspace.workspace, { recursive: true, force: true })
+    await fs.rm(autoWorkspace.output, { recursive: true, force: true })
+    await fs.rm(rightDividerWorkspace.workspace, {
+      recursive: true,
+      force: true,
+    })
+    await fs.rm(rightDividerWorkspace.output, { recursive: true, force: true })
+    await fs.rm(leftBorderlessWorkspace.workspace, {
+      recursive: true,
+      force: true,
+    })
+    await fs.rm(leftBorderlessWorkspace.output, {
+      recursive: true,
+      force: true,
+    })
     await fs.rm(disabledWorkspace.workspace, { recursive: true, force: true })
     await fs.rm(disabledWorkspace.output, { recursive: true, force: true })
   }
@@ -432,12 +515,18 @@ test("protective unit checks for config and theme normalization", async () => {
   const { merge_site_config: mergeSiteConfig } = configMod
   const {
     theme_names: themeNames,
+    theme_layouts: themeLayouts,
     valid_theme_name_QMARK_: validThemeName,
     sanitize_style_text: sanitizeStyleText,
     theme_tokens_css: themeTokensCss,
   } = themesMod
 
   assert.deepEqual(themeNames, builtinThemes)
+  assert.deepEqual(Object.keys(themeLayouts).sort(), [...builtinThemes].sort())
+  for (const name of builtinThemes) {
+    assert.ok(["left", "right"].includes(themeLayouts[name].position))
+    assert.equal(typeof themeLayouts[name].divider, "boolean")
+  }
   assert.equal(validThemeName("brutalist"), true)
   assert.equal(validThemeName("unknown"), false)
 
@@ -458,16 +547,36 @@ test("protective unit checks for config and theme normalization", async () => {
   })
   assert.equal("sidebar" in emptySidebar, false)
 
-  // Recent-posts default labels & explicit disabling of moreLabel.
-  const withMoreDisabled = mergeSiteConfig({
+  // Default sidebar position and divider are "auto"; explicit values override cleanly.
+  const autoSidebar = mergeSiteConfig({
+    sidebar: {
+      sections: [{ type: "recent-posts" }],
+    },
+  })
+  assert.equal(autoSidebar.sidebar.position, "auto")
+  assert.equal(autoSidebar.sidebar.divider, "auto")
+
+  const withOverrides = mergeSiteConfig({
     sidebar: {
       position: "left",
+      divider: false,
       sections: [{ type: "recent-posts", moreLabel: false }],
     },
   })
-  assert.equal(withMoreDisabled.sidebar.position, "left")
-  assert.equal(withMoreDisabled.sidebar.sections[0].limit, 5)
-  assert.equal(withMoreDisabled.sidebar.sections[0].moreLabel, "")
+  assert.equal(withOverrides.sidebar.position, "left")
+  assert.equal(withOverrides.sidebar.divider, false)
+  assert.equal(withOverrides.sidebar.sections[0].limit, 5)
+  assert.equal(withOverrides.sidebar.sections[0].moreLabel, "")
+
+  const withDividerTrue = mergeSiteConfig({
+    sidebar: {
+      position: "right",
+      divider: true,
+      sections: [{ type: "recent-posts" }],
+    },
+  })
+  assert.equal(withDividerTrue.sidebar.position, "right")
+  assert.equal(withDividerTrue.sidebar.divider, true)
 
   // Switcher filtering, deduplication, and CSS injection sanitization.
   const themed = mergeSiteConfig({

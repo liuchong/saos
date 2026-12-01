@@ -33,6 +33,19 @@
       :obsidian "Obsidian"
       :brutalist "Brutalist"))
 
+  (defconst theme-layouts
+    (js-object
+      :classic (js-object :position "right" :divider false)
+      :paper (js-object :position "right" :divider false)
+      :nordic (js-object :position "left" :divider t)
+      :ink (js-object :position "left" :divider t)
+      :midnight (js-object :position "right" :divider false)
+      :forest (js-object :position "right" :divider false)
+      :sunset (js-object :position "right" :divider false)
+      :obsidian (js-object :position "right" :divider false)
+      :terminal (js-object :position "left" :divider t)
+      :brutalist (js-object :position "left" :divider t)))
+
   (defconst token-property-map
     (js-array
       (js-array "bg" "--color-bg")
@@ -54,7 +67,8 @@
       (js-array "shadowCard" "--shadow-card")
       (js-array "maxWidth" "--maxWidth-wrapper")
       (js-array "layoutMaxWidth" "--maxWidth-layout")
-      (js-array "sidebarWidth" "--width-sidebar")))
+      (js-array "sidebarWidth" "--width-sidebar")
+      (js-array "sidebarGap" "--sidebar-gap")))
 
   (defconst is-string? (js* "((value) => typeof value === 'string')"))
   (defconst strip-style-close (js* "((value) => String(value).replace(/<\\/style/gi, '<\\\\/style'))"))
@@ -99,6 +113,7 @@
 
   (export theme-names
           theme-labels
+          theme-layouts
           theme-storage-key
           valid-theme-name?
           theme-label

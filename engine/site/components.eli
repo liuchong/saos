@@ -291,9 +291,9 @@
            (title (get props :title))
            (recent-posts (get props :recentPosts))
            (has-sidebar (has-sidebar-content? site recent-posts))
-           (sidebar-pos (if (and has-sidebar (= (get (get site :sidebar) :position) "left"))
-                            "left"
-                          "right"))
+           (sidebar (if (truthy? site) (get site :sidebar) nil))
+           (sidebar-pos (if has-sidebar (or-value (get sidebar :position) "auto") "auto"))
+           (sidebar-div (if has-sidebar (get sidebar :divider) nil))
            (theme (if (truthy? site) (get site :theme) nil))
            (has-switcher (and (truthy? theme)
                               (array? (get theme :switcher))
@@ -341,24 +341,24 @@
                 (h "header" (js-object :className "global-header") header)))
             (body-node
               (if has-sidebar
-                  (if (= sidebar-pos "left")
-                      (h "div"
-                         (js-object :className "site-body")
-                         (h Sidebar (js-object :site site :pathname pathname :recentPosts recent-posts))
-                         (h "main" nil (get props :children)))
-                    (h "div"
-                       (js-object :className "site-body")
-                       (h "main" nil (get props :children))
-                       (h Sidebar (js-object :site site :pathname pathname :recentPosts recent-posts))))
+                  (h "div"
+                     (js-object :className "site-body")
+                     (h "main" nil (get props :children))
+                     (h Sidebar (js-object :site site :pathname pathname :recentPosts recent-posts)))
                 (h "main" nil (get props :children))))
-            (wrapper-class
-              (if has-sidebar
-                  (str "global-wrapper global-wrapper--with-sidebar global-wrapper--sidebar-" sidebar-pos)
-                "global-wrapper")))
+            (wrapper-props
+              (js-object
+                :className (if has-sidebar "global-wrapper global-wrapper--with-sidebar" "global-wrapper")
+                :data-is-root-path is-root)))
+        (when has-sidebar
+          (cond
+            ((= sidebar-pos "left") (put wrapper-props :data-sidebar-position "left"))
+            ((= sidebar-pos "right") (put wrapper-props :data-sidebar-position "right")))
+          (cond
+            ((= sidebar-div t) (put wrapper-props :data-sidebar-divider "true"))
+            ((= sidebar-div false) (put wrapper-props :data-sidebar-divider "false"))))
         (h "div"
-           (js-object
-             :className wrapper-class
-             :data-is-root-path is-root)
+           wrapper-props
            header-node
            body-node
            footer-node))))
