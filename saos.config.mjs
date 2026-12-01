@@ -32,6 +32,51 @@ export default {
   rss: {
     title: "黑貓博客 RSS Feed",
   },
+  sidebar: {
+    position: "right",
+    sections: [
+      {
+        type: "recent-posts",
+        title: "最近文章",
+        limit: 5,
+        moreLabel: "更多",
+        moreHref: "/",
+      },
+      {
+        type: "links",
+        title: "个人项目",
+        limit: 5,
+        moreLabel: "更多",
+        moreHref: "https://github.com/liuchong?tab=repositories",
+        items: [
+          {
+            label: "SAOS",
+            href: "https://github.com/liuchong/saos",
+            description: "基于 Eliscript 与 React 的极简静态博客引擎",
+          },
+          {
+            label: "Eliscript",
+            href: "https://github.com/liuchong/eliscript",
+            description: "编译到现代 JavaScript 的 Emacs Lisp 风格语言",
+          },
+          {
+            label: "Femacs",
+            href: "https://github.com/liuchong/femacs",
+            description: "用 Rust 重写并加速的 Emacs 编辑器项目",
+          },
+          {
+            label: "awesome-roadmaps",
+            href: "https://github.com/liuchong/awesome-roadmaps",
+            description: "精选技术学习路线图合集",
+          },
+        ],
+      },
+    ],
+  },
+  theme: {
+    name: "classic",
+    switcher: true,
+  },
   manifest: {
     shortName: "bkb",
     icons: [
