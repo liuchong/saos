@@ -9,7 +9,7 @@ export default {
     avatar: "/images/profile-pic.png",
     avatarAlt: "刘冲",
     link: {
-      label: "You should fork him on Gaythub",
+      label: "Fork on GitHub",
       href: "https://github.com/liuchong",
     },
   },
