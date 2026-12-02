@@ -539,7 +539,13 @@ ol > li:last-child .post-list-item {
 .global-wrapper--with-sidebar .site-sidebar {
   flex: 0 0 auto;
   min-width: 0;
-  overflow: hidden;
+  max-height: max(12rem, calc(100vh - var(--sidebar-viewport-top, var(--spacing-8)) - var(--spacing-8)));
+  max-height: max(12rem, calc(100dvh - var(--sidebar-viewport-top, var(--spacing-8)) - var(--spacing-8)));
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-accent) transparent;
   position: sticky;
   top: var(--spacing-8);
   width: calc(var(--width-sidebar) + var(--sidebar-card-pad) * 2 + var(--sidebar-divider-pad) + var(--sidebar-divider-width));
@@ -563,8 +569,22 @@ ol > li:last-child .post-list-item {
     visibility 0ms linear 0ms;
 }
 
+.global-wrapper--with-sidebar .site-sidebar::-webkit-scrollbar {
+  width: 6px;
+}
+
+.global-wrapper--with-sidebar .site-sidebar::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.global-wrapper--with-sidebar .site-sidebar::-webkit-scrollbar-thumb {
+  background-color: var(--color-accent);
+  border-radius: 999px;
+}
+
 .site-sidebar-inner {
   width: var(--width-sidebar);
+  padding-bottom: var(--spacing-4);
 }
 
 .global-wrapper--with-sidebar[data-sidebar-position="right"] .site-body {
@@ -746,6 +766,7 @@ ol > li:last-child .post-list-item {
 
 [data-sidebar-hidden="true"] .global-wrapper--with-sidebar .site-sidebar {
   width: 0;
+  overflow-y: hidden;
   margin-left: 0;
   margin-right: 0;
   padding-left: 0;
@@ -873,6 +894,9 @@ ol > li:last-child .post-list-item {
   .global-wrapper--with-sidebar .site-sidebar,
   .global-wrapper--with-sidebar[data-sidebar-position="right"] .site-sidebar {
     position: static;
+    max-height: none;
+    overflow: hidden;
+    overscroll-behavior: auto;
     width: 100%;
     margin: 0;
     border-left: 0;

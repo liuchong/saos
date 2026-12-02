@@ -738,7 +738,17 @@ test("sidebar auto-hide inactivity timeout, edge-swipe reveal, defaultHidden, di
     defaultHidden: true,
     collapsible: true,
     sections: [
-      { type: "recent-posts", title: "Posts", limit: 3 },
+      { type: "recent-posts", title: "Posts", limit: 6 },
+      {
+        type: "links",
+        title: "Projects",
+        limit: 14,
+        items: Array.from({ length: 14 }, (_, i) => ({
+          label: "Project " + (i + 1),
+          href: "https://example.com/p-" + (i + 1),
+          description: "Long sidebar item description " + (i + 1),
+        })),
+      },
     ],
   },
   theme: "classic",
@@ -945,6 +955,61 @@ test("sidebar auto-hide inactivity timeout, edge-swipe reveal, defaultHidden, di
       ),
       null,
     )
+
+    // 3. Tall sidebar scrolls independently on wheel without scrolling <main>, and bottom items fit inside viewport at scrollY=0.
+    const sidebarBox = await page.locator("#saos-sidebar").boundingBox()
+    assert.ok(sidebarBox && sidebarBox.width > 100)
+    const preWheel = await page.evaluate(() => {
+      const aside = document.querySelector("#saos-sidebar")
+      return {
+        scrollHeight: aside.scrollHeight,
+        clientHeight: aside.clientHeight,
+        bottom: aside.getBoundingClientRect().bottom,
+        innerHeight: window.innerHeight,
+        docScrollable:
+          document.documentElement.scrollHeight > window.innerHeight,
+        scrollY: window.scrollY,
+      }
+    })
+    assert.ok(preWheel.scrollHeight > preWheel.clientHeight)
+    assert.ok(preWheel.bottom <= preWheel.innerHeight)
+    assert.ok(preWheel.docScrollable)
+    assert.equal(preWheel.scrollY, 0)
+
+    await page.mouse.move(sidebarBox.x + 60, sidebarBox.y + 80)
+    await page.mouse.wheel(0, 320)
+    await page.waitForTimeout(150)
+    const afterSidebarWheel = await page.evaluate(() => ({
+      asideScrollTop: document.querySelector("#saos-sidebar").scrollTop,
+      windowScrollY: window.scrollY,
+      hidden: document.documentElement.getAttribute("data-sidebar-hidden"),
+    }))
+    assert.ok(afterSidebarWheel.asideScrollTop > 0)
+    assert.equal(afterSidebarWheel.windowScrollY, 0)
+    assert.equal(afterSidebarWheel.hidden, null)
+
+    await page.mouse.wheel(0, 2400)
+    await page.waitForTimeout(150)
+    const afterSidebarBottom = await page.evaluate(() => {
+      const links = document.querySelectorAll(
+        "#saos-sidebar .sidebar-link-button",
+      )
+      const lastLink = links[links.length - 1]
+      return {
+        windowScrollY: window.scrollY,
+        lastLinkBottom: lastLink.getBoundingClientRect().bottom,
+        innerHeight: window.innerHeight,
+      }
+    })
+    assert.equal(afterSidebarBottom.windowScrollY, 0)
+    assert.ok(
+      afterSidebarBottom.lastLinkBottom <= afterSidebarBottom.innerHeight,
+    )
+
+    await page.mouse.move(760, 320)
+    await page.mouse.wheel(0, 300)
+    await page.waitForTimeout(150)
+    assert.ok((await page.evaluate(() => window.scrollY)) > 0)
 
     // Reduced-motion browser setting must not cancel reveal transitions into a 0ms snap.
     await page.emulateMedia({ reducedMotion: "reduce" })
