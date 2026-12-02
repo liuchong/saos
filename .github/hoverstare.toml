@@ -1,0 +1,51 @@
+# HoverStare v0.1.2 full-capability configuration:
+# native multi-provider failover (Command Code -> OpenCode Go -> DeepSeek),
+# pluggable external CLIs (claude/codex/agy/opencode/pi), PR review & conversational develop.
+language = "zh-CN"
+passes = 3
+verify = true
+severity_threshold = "medium"
+report_coverage = true
+rule_packs = true
+status_checks = true
+ignore = ["dist/**", ".blog-build/**", ".saos-build/**", ".cache/**", "public/**"]
+
+thinking = "enabled"
+reasoning_effort = "medium"
+context_tokens = 1000000
+set_temperature = false
+
+commit_identity = "coauthor"
+commit_author = "刘冲 <mail@liuchong.dev>"
+
+[providers.cc-ds]
+preset = "commandcode"
+api_key_env = "HOVERSTARE_COMMANDCODE_API_KEY"
+
+[providers.opencode-ds]
+preset = "opencode-go"
+api_key_env = "HOVERSTARE_OPENCODE_GO_API_KEY"
+
+[providers.deepseek]
+preset = "deepseek"
+api_key_env = "HOVERSTARE_DEEPSEEK_API_KEY"
+set_temperature = false
+# DeepSeek official endpoint requires disabling thinking on multi-turn tool calls
+thinking = "disabled"
+
+[routing]
+default = "builtin@cc-ds"
+fallback = ["opencode-ds", "deepseek"]
+
+[agents]
+allow_exec = true
+allow_fork_external_review = false
+
+[runtime]
+mode = "auto"
+
+[permissions]
+auto_review = ["owner"]
+review = ["owner"]
+develop = ["owner"]
+merge = ["owner"]
