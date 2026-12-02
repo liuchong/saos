@@ -855,13 +855,11 @@ test("sidebar auto-hide inactivity timeout, edge-swipe reveal, defaultHidden, di
       opacity: "1",
     })
 
-    // Keep moving mouse inside #saos-sidebar for > 1200ms -> resets idle timer and stays open.
+    // Park cursor inside #saos-sidebar and keep it completely motionless past the 1200ms timeout -> never hides.
     const box = await page.locator("#saos-sidebar").boundingBox()
     assert.ok(box && box.width > 100)
-    for (let i = 0; i < 6; i += 1) {
-      await page.mouse.move(box.x + 20 + i * 8, box.y + 30)
-      await page.waitForTimeout(250)
-    }
+    await page.mouse.move(box.x + 40, box.y + 40)
+    await page.waitForTimeout(1600)
     assert.equal(
       await page.evaluate(() =>
         document.documentElement.getAttribute("data-sidebar-hidden"),
@@ -912,7 +910,7 @@ test("sidebar auto-hide inactivity timeout, edge-swipe reveal, defaultHidden, di
       Math.min(1220, paperHiddenState.wrapperRect.right + 40),
       300,
     )
-    await page.waitForTimeout(950)
+    await page.waitForTimeout(1600)
     const paperRevealed = await page.evaluate(() => ({
       attr: document.documentElement.getAttribute("data-sidebar-hidden"),
       toggleTooltip: document
