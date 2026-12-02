@@ -1,26 +1,21 @@
 ---
-title: "HoverStare：真正会读仓库的“凌空瞪” AI 代码审查工具"
+title: "HoverStare，一个会自己翻仓库的代码审查工具"
 date: "2026-12-02T12:00:00+08:00"
-description: "Rust 单文件静态二进制实现的多引擎代码审查与 Issue/PR 对话开发代理，不再只盯着裸 diff 看"
+description: "名字来自周星驰电影里的“凌空瞪”，Rust 单二进制实现的仓库感知型 AI Code Review 与对话开发代理"
 ---
 
-以前在 CI 里用过的很多 AI Review 脚本都有个通病：直接把一段 git diff 往大模型里一扔，然后就开始满屏幕挑毛病、背八股文。稍微复杂点的改动，函数签名没改但外部调用方全断了，或者基线分支刚合了另一套约定，只看 diff 根本看不出来，净添乱。
+[HoverStare](https://github.com/liuchong/hoverstare) 这个名字取自周星驰电影里的老梗“凌空瞪”——想象一颗眼球悬在半空，直勾勾盯着你提交的代码看。
 
-[HoverStare](https://github.com/liuchong/hoverstare) 就是冲着这件事写的——名字取自周星驰电影里的梗“凌空瞪”（一只眼球悬在半空直勾勾盯着你的代码看），用 Rust 写成单个静态二进制文件，也配了一套专门的项目文档站 [liuchong.org/hoverstare/](https://liuchong.org/hoverstare/)。
+以前试过不少 CI 里的 AI 审查脚本，最大的问题就是它们只看一段裸 diff。稍微复杂一点的改动，比如改了函数语义但调用方分布在别的文件里，或者基线分支早就有别的约定，只盯着改动那几行根本看不出来，反而爱挑一堆无关痛痒的格式毛病。
 
-### 它跟普通 Diff 审查的区别
+HoverStare 用 Rust 编译成一个单独的静态二进制，不把 diff 一股脑扔给模型就完事，而是给它配了 `read_file`、`grep`、`glob`、`list_dir`、`show_base_file`、`git_log` 这些只读工具，让它真像个老工程师一样顺着调用链自己翻仓库。
 
-- **真能进仓库查上下文**：内置 `read_file`、`grep`、`glob`、`list_dir`、`show_base_file`、`git_log` 这些只读勘察工具，能沿调用链反查跨文件契约断裂、漏改分支和基线演进，而不是对着局部几行瞎猜。
-- **多路并发投票 + 独立复核器**：按正确性、并发、安全等维度多路审查并按相似度聚类，孤立发现还要过一道严格 Schema 的独立校验器（`confidence >= 0.6`），减少误报废话。
-- **增量跟踪与自动消解**：行号锚定带隐藏指纹，你改完代码再次 push 上去时，它只审增量部分，修掉的隐患会自动解决对应讨论线程。
-- **6 引擎与多服务商热切换**：既可以用内置四协议 `NativeChatClient`，也可以通过本地环回中继桥接隔离的 `claude`、`codex`、`agy`、`opencode`、`pi`，支持首字节前故障切换。
-- **在 Issue/PR 线程里直接开发**：不仅能挑错，还能在 Issue 里讨论方案、喊一句 `@hoverstare go` 自动拉 PR、排队追改，并支持签名提交与 `@hoverstare merge` 合并。
-- **对 CI 安全的失败开放**：配置错误快速失败阻断，而模型超时或网络抖动默认不卡死 CI；外部 Fork PR 也会自动降级为只读内置模式且隔离环境变量。
+### 几个实际用起来比较省心的点
 
-这个博客所在的 [SAOS](https://github.com/liuchong/saos) 仓库就已经接了 HoverStare，平时 PR 和提交前看一眼确实踏实很多。
+评审的时候可以跑多路并行（比如分别侧重正确性、并发和安全），结果按相似度聚完类，单票冒出来的问题还要再过一道带严格 Schema 的独立校验器，把胡说八道的误报尽量拦掉。行号锚定带了隐藏指纹，你改完代码再次 push 上去时，它只审增量，修掉的隐患对应的讨论串也会自动解决。
 
-### 仓库
+底层同时支持 6 种引擎：既可以直接走内置的四协议客户端，也能通过本地环回中继桥接隔离运行的 `claude`、`codex`、`agy`、`opencode`、`pi`，并且支持多 Provider 配置和首字节前自动故障切换。
 
-详细七章手册、安装配置和 crates.io 发行版信息见仓库：
+除了审代码，它也能在 Issue 和 PR 讨论区里直接干活——聊清方案后敲一句 `@hoverstare go` 就能拉分支开 PR，继续排队追改、做 GPG 签名提交，最后 `@hoverstare merge` 合进去。安全边界也没含糊：配置写错了立刻报错失败，而模型超时或网络抖动默认 fail-open 不卡死 CI；外部 Fork 来的 PR 会自动降回只读内置模式，并清空外部进程环境变量。
 
-[https://github.com/liuchong/hoverstare](https://github.com/liuchong/hoverstare)
+现在这个博客的源码仓库 [SAOS](https://github.com/liuchong/saos) 自己就已经接上了 HoverStare，具体的七章使用手册和配置例子都放在 [liuchong.org/hoverstare/](https://liuchong.org/hoverstare/)，拿来即用就行。

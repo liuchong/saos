@@ -1,16 +1,14 @@
 ---
-title: "Eliscript：把 Emacs Lisp 风格编译到现代 JavaScript 并完成自举"
+title: "Eliscript：把 Emacs Lisp 编译到现代 JavaScript"
 date: "2026-12-02T14:00:00+08:00"
-description: "用熟悉的 Emacs Lisp 写法编译出标准 ES 模块，从 Emacs 种子起步，最终由 Eliscript 自己编译自己"
+description: "保留 Emacs Lisp 的写法，编译出干净的标准 ES 模块，从 Emacs 种子起步一路完成了编译器自举"
 ---
 
-写前端和 Node 工具链久了，还是会怀念 Emacs Lisp 那一套干净统一的 S-expression 语法——宏、引用、无处不在的列表和数据同形。但要把 Emacs Lisp 直接搬到现代浏览器、React 和 Node/Bun 运行时上用，总缺一个不带沉重运行时的编译桥梁。
+平时编辑器一直在用 Emacs，写顺了 Emacs Lisp 之后，回头写前端或者 Node 工具链的时候，总觉得还是 S-expression 那套写法更顺手。但真要把 Elisp 搬到现代 JS 生态里用，又不想背一个臃肿的自定义运行时，最好编译出来就是干干净净的标准 ECMAScript 模块。
 
-这就是 [Eliscript](https://github.com/liuchong/eliscript) 诞生的原因：它保留 Emacs Lisp 的写法和习惯，编译产物是干净可读的标准 ECMAScript 模块（`.mjs`），并且带标准 Source Map v3，方便直接接入 Vite、Node.js 和 Bun。
+[Eliscript](https://github.com/liuchong/eliscript) 就是顺着这个想法写出来的。最早的 Stage 0 种子编译器跑在普通 GNU Emacs（或者 headless 的 [FEmacs](https://femacs.com/) `elisp`）里，把代码编译成标准 `.mjs`；等到语言核心、宏展开和整张模块图编译都跑稳之后，就用 Eliscript 把编译器自己重写了一遍，完成了自举（Stage 3）。
 
-### 从种子到自举
-
-最开始 Stage 0 的种子编译器跑在原生 GNU Emacs（或者 headless `FEmacs elisp`）里，吐出第一版标准 ES 模块；等到语法、模块图编译和宏展开逐步稳定下来，就让 Eliscript 编译器用自己重写一遍，完成了完整的自举闭环（Stage 3）。现在外部使用者在 Node 24+ 或 Bun 1.4+ 环境里装上 `eliscript` 包就能直接把 `.eli` 项目编译成一整张 ES 模块图，甚至不用本机再装一遍完整 Emacs。
+现在发到 npm 上的版本已经带着编好的 Stage 3 编译器，用的时候只要本机有 Node.js 24+ 或 Bun 1.4+ 就够了，甚至不需要先装 Emacs，编译出来的代码也支持生成标准的 Source Map v3：
 
 ```sh
 bun install --frozen-lockfile
@@ -18,14 +16,6 @@ bun install --frozen-lockfile
 bun run dist/basic.mjs
 ```
 
-### 它现在跑在哪
+你现在看到的这个博客，底层构建器 [SAOS](https://github.com/liuchong/saos) 以前是 Gatsby，后来换过纯 JS 的 React/Vite，最后整套引擎——从 Markdown/MDX 管线、页面组件到前端那层很轻的响应式 store——都已经用 Eliscript 重写了一遍，跑得挺稳。
 
-你正在看的这个博客引擎 [SAOS](https://github.com/liuchong/saos)，以前是 Gatsby 后来改成原生 React/Vite，最后整套生成器——从 Markdown/MDX 构建管道、组件渲染到浏览器端轻量响应式 store——都用 Eliscript 重写了一遍；后面做其他跨端界面时也继续沿用了这门语言。
-
-官方站点配有语言参考、Library API 文档以及可以直接试写看编译结果的在线 Playground：
-
-[https://eliscript.com/](https://eliscript.com/)
-
-### 仓库
-
-[https://github.com/liuchong/eliscript](https://github.com/liuchong/eliscript)
+语言参考、API 文档和在线试写的 Playground 都挂在 [eliscript.com](https://eliscript.com/) 上，对 Lisp 风格感兴趣的话可以直接在网页里敲两行看看编译出来的 JS 长什么样。

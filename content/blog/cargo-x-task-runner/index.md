@@ -1,16 +1,21 @@
 ---
-title: "cargo-x：从几行 cargo 子命令长成趁手的项目任务运行器"
+title: "再聊 cargo-x"
 date: "2026-12-02T10:00:00+08:00"
-description: "2018 年随手写的第三方 cargo 子命令，现在成了能读 `x.toml`、自动探测任务还能固定工作区版本的项目运行器"
+description: "2018 年随手写的第三方 cargo 子命令，这些年一直用着，慢慢改成了支持 x.toml 和增量缓存的项目任务运行器"
 ---
 
-上回 2018 年写过一篇 [写一个第三方 cargo 子命令](/write-a-third-party-cargo-subcommand/)，当时就是嫌项目里一串长 shell 命令每次重新敲太麻烦，也容易记混，翻了翻 Cargo 文档发现 `~/.cargo/bin/` 里放个 `cargo-x` 就能用 `cargo x` 调起来，就写了最简版本放到 crates.io 上。
+上回 2018 年写过一篇 [写一个第三方 cargo 子命令](/write-a-third-party-cargo-subcommand/)，当时就是嫌项目里一串长 shell 命令反复敲太容易忘，翻了翻 Cargo 文档发现往 `~/.cargo/bin/` 里放个 `cargo-x` 就能跑 `cargo x`，顺手写了个最简版丢上去了。
 
-这几年项目越建越多，顺手继续把它打磨了一下。现在的 [cargo-x](https://github.com/liuchong/cargo-x) 既支持直接用 `cargo x`，也可以简写成 `x`。
+这几年项目越开越多，一直拿它当顺手工具用，陆陆续续也就改得比较完整了。现在的 [cargo-x](https://github.com/liuchong/cargo-x) 既可以跑 `cargo x`，也可以直接简写成 `x`。
 
-### 现在怎么用
+装好之后进到项目目录里直接就能列出自动探测出来的常见命令：
 
-安装以后，可以直接进到任意项目运行，它会自动从现有构建文件里探测常见命令；如果想固定团队里的统一动作，就在仓库根目录放一份 `x.toml`：
+```sh
+cargo install cargo-x --locked
+cargo x --list
+```
+
+要是想把团队或者项目里常用的动作固定下来，在根目录放一个 `x.toml` 就行：
 
 ```toml
 lint = "cargo clippy --workspace --all-targets -- -D warnings"
@@ -22,18 +27,15 @@ desc = "Run workspace tests"
 cwd = "."
 ```
 
+跑之前还能先 `--show` 看看实际要执行什么，或者 `--dry-run` 演练一遍：
+
 ```sh
-cargo install cargo-x --locked
-cargo x --list
 cargo x --show test
 cargo x --dry-run test -- --lib
+cargo x test -- --lib
 cargo x ci
 ```
 
-字符串命令会走系统 shell，支持管道和重定向；从 `0.4.2` 开始，表结构里的 `cmd` 也可以写成字符串数组，直接按参数边界拉起程序，不经过 shell 二次解析。另外也能显式指定 `cwd`、`env`、任务前置依赖 `deps`，按文件输入做增量缓存 `cache`，或者配合 `--watch` 监听文件变化重跑。对于需要保证新拉下来的仓库免全局安装也能跑一致版本的项目，还可以把它 pin 在 Cargo workspace 里用。
+字符串命令会走系统 shell，管道和重定向都能直接用；从 `0.4.2` 开始，表结构里的 `cmd` 也可以写成字符串数组，直接按参数边界拉起程序，不用担心 shell 转义出岔子。另外还补上了 `cwd`、`env`、前置依赖 `deps`、按文件输入做增量跳过的 `cache`，以及 `--watch` 监听重跑。如果不想让别人全局安装，也可以直接把它 pin 在 Cargo workspace 里，新拉下来的仓库直接就能跑同一套版本。
 
-### 仓库
-
-东西不大，刚好填上本地脚本太零散、Makefile 又不想写死在各个系统环境之间的那一块空当：
-
-[https://github.com/liuchong/cargo-x](https://github.com/liuchong/cargo-x)
+仓里也顺带放了一份给 coding agent 用的 Skill，让 AI 自己去读和维 `x.toml` 里的命令还挺方便。

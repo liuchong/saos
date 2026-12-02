@@ -1,23 +1,11 @@
 ---
-title: "awesome-roadmaps：一份持续整理的技术学习路线图清单"
+title: "一直还在维护的 awesome-roadmaps"
 date: "2026-12-02T10:30:00+08:00"
-description: "从 2019 年维护至今的编程语言与工程方向学习路线图索引，带在线交互浏览站 roadmaps.wiki"
+description: "从 2019 年开始收拢的一份技术学习路线图清单，后来也顺手配了个 roadmaps.wiki 方便浏览"
 ---
 
-2019 年初建了这个 [awesome-roadmaps](https://github.com/liuchong/awesome-roadmaps) 仓库，初衷很简单：每次想系统看一门新语言或者补齐某个工程方向的知识树时，网上教程满天飞但经常东一榔头西一棒槌，不如把社区里整理得比较清晰的学习路线图集中收到一起，按领域排好。
+2019 年初建了个 [awesome-roadmaps](https://github.com/liuchong/awesome-roadmaps)，起因其实挺简单：每次想系统了解一门新语言或者某个工程方向，搜出来的教程总是零零碎碎的，不如把社区里整理得比较清晰的学习路线图集中收到一块儿，自己翻起来省事，别人需要也能直接看。
 
-中间断断续续一直有更新，把各个年份较新、质量靠谱的路线图添进来，老得实在没法用的标出来或替换掉。覆盖编程语言（C++、Go、Java、Rust、Python 等）、前端与后端开发、游戏开发、AI 与机器学习、安全以及常用工程工具，每条都附带更新时间标记，方便一眼看出哪些还在维护。
+这几年有空就会扫一遍，把还在活跃维护、质量靠谱的新路线图补进去，按编程语言、前后端、游戏开发、AI 与数据科学、安全这些分类排好，每一条旁边标上更新年份，一眼能看出是不是已经太旧了。
 
-### 在线浏览
-
-光在 GitHub 看一长页 Markdown 有时候找起来不够直觉，后来顺便给它配了一个在线交互浏览站点：
-
-[https://roadmaps.wiki/](https://roadmaps.wiki/)
-
-页面会同步仓库里整理好的条目，按分类筛选和查看比直接翻列表轻松一些。
-
-### 仓库
-
-如果正好需要找某个方向从入门到进阶的完整脉络，可以先去里面翻一眼。遇到更好的路线图也欢迎直接在 GitHub 提 PR 或开 Issue 一起补充：
-
-[https://github.com/liuchong/awesome-roadmaps](https://github.com/liuchong/awesome-roadmaps)
+不过条目多了以后，直接在 GitHub 上滑一长页 Markdown 确实没那么好找，后来就配了个在线浏览站 [roadmaps.wiki](https://roadmaps.wiki/)，按分类查起来轻松不少。如果平时刚好看到不错的路线图，直接去仓库提 PR 或者开个 Issue 补充就行。
