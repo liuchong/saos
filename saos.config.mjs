@@ -83,6 +83,56 @@ export default {
             href: "https://github.com/liuchong/d",
             description: "简洁轻量的独立 HTTP 服务器",
           },
+          {
+            label: "Hacos",
+            href: "https://github.com/liuchong/Hacos",
+            description: "纯 Rust 与 Eliscript 实现的 AI Agent 工作台与控制平面",
+          },
+          {
+            label: "coop",
+            href: "https://github.com/liuchong/coop",
+            description: "连接并协同本地 AI 编程助手会话的工具",
+          },
+          {
+            label: "cargo-x",
+            href: "https://github.com/liuchong/cargo-x",
+            description: "简洁的第三方 Cargo 子命令，用于执行自定义命令",
+          },
+          {
+            label: "bar",
+            href: "https://github.com/liuchong/bar",
+            description: "macOS 菜单栏抽屉，收纳并自由排序状态栏图标",
+          },
+          {
+            label: "tuner",
+            href: "https://github.com/liuchong/tuner",
+            description: "基于 Rust 共享核心的跨平台全能乐器调音器（TUNAR · 吐呐）",
+          },
+          {
+            label: "AirControl",
+            href: "https://github.com/liuchong/AirControl",
+            description: "原生 macOS 摄像头手势与视线辅助控制应用",
+          },
+          {
+            label: "econf",
+            href: "https://github.com/liuchong/econf",
+            description: "基于环境变量与 env 文件的轻量配置工具",
+          },
+          {
+            label: "fighorse",
+            href: "https://github.com/liuchong/fighorse",
+            description: "面向 AI 的 Figma 数据检查与处理工具箱",
+          },
+          {
+            label: "github-personal-stats",
+            href: "https://github.com/liuchong/github-personal-stats",
+            description: "生成单张精致 SVG 的 GitHub 个人统计仪表盘",
+          },
+          {
+            label: "mbti",
+            href: "https://github.com/liuchong/mbti",
+            description: "以 Rust 实现的本地免费 16 型人格探索与分析产品",
+          },
         ],
       },
     ],
