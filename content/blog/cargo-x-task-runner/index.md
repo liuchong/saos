@@ -38,4 +38,4 @@ cargo x ci
 
 字符串命令会走系统 shell，管道和重定向都能直接用；从 `0.4.2` 开始，表结构里的 `cmd` 也可以写成字符串数组，直接按参数边界拉起程序，不用担心 shell 转义出岔子。另外还补上了 `cwd`、`env`、前置依赖 `deps`、按文件输入做增量跳过的 `cache`，以及 `--watch` 监听重跑。如果不想让别人全局安装，也可以直接把它 pin 在 Cargo workspace 里，新拉下来的仓库直接就能跑同一套版本。
 
-仓里也顺带放了一份给 coding agent 用的 Skill，让 AI 自己去读和维 `x.toml` 里的命令还挺方便。
+仓里也顺带放了一份给 coding agent 用的 Skill，让 AI 自己去读和维护 `x.toml` 里的命令还挺方便。

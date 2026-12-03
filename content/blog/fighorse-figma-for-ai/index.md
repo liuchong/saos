@@ -1,10 +1,10 @@
 ---
-title: "给 AI 喂 Figma 数据的工具 fighorse"
+title: "给 AI 整理 Figma 数据的工具 fighorse"
 date: "2026-12-02T11:30:00+08:00"
-description: "用 Rust 写的 Figma CLI 与 MCP 服务，不替人瞎生成代码，只把设计稿结构、Token 和切图整理干净交给 AI"
+description: "用 Rust 写的 Figma CLI 与 MCP 服务，不替人直接生成代码，只把设计稿结构、Token 和切图整理干净交给 AI"
 ---
 
-让 AI 照着 Figma 设计稿还原页面时，卡住的地方往往不是写不出布局，而是输入给模型的数据太糟了。直接把 Figma 原始接口返回的一整坨 JSON 塞进上下文，Token 瞬间就爆；只丢一张整页截图让它看图写代码，间距、圆角、色值又全靠猜，写完还得来回返工。
+让 AI 照着 Figma 设计稿还原页面时，卡住的地方往往不是写不出布局，而是输入给模型的数据太糟了。直接把 Figma 接口返回的完整原始 JSON 塞进上下文，Token 很快就不够用；只丢一张整页截图让它看图写代码，间距、圆角、色值又全靠猜，写完还得来回返工。
 
 [fighorse](https://github.com/liuchong/fighorse) 就是用来解决这一步的。它用 Rust 写成，明确**不负责生成业务代码**，只负责把 Figma REST API 里的数据洗干净，转成结构树、精简 JSON、设计 Token、节点截图、图片导出和团队资源目录，方便人和 AI 一起消费。
 
