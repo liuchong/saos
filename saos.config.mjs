@@ -1,6 +1,7 @@
 export default {
   title: "黑貓博客",
-  description: "刘冲的个人博客。",
+  description:
+    "刘冲的个人博客。写代码，也写一点关于代码和生活的东西；记录软件工程、编程语言、AI Agent、多 Agent 协作与开源项目。",
   siteUrl: "https://blakat.cc",
   language: "zh-CN",
   author: {
@@ -12,6 +13,25 @@ export default {
       label: "Fork on GitHub",
       href: "https://github.com/liuchong",
     },
+  },
+  seo: {
+    homeTitle: "黑貓博客 · 刘冲的个人博客",
+    keywords: [
+      "刘冲",
+      "黑貓博客",
+      "个人博客",
+      "软件工程",
+      "编程语言",
+      "AI 编程",
+      "AI Agent",
+      "多 Agent 协作",
+      "开源项目",
+      "Rust",
+      "Emacs",
+      "Eliscript",
+    ],
+    image: "/images/og.png",
+    imageAlt: "黑貓博客 · 刘冲的个人博客",
   },
   comments: {
     provider: "giscus",
