@@ -12,8 +12,9 @@
   (import "node:path" :as Path)
   (import "vite" build)
   (import "./pages.eli" client-tags read-manifest write-pages)
-  (import "../support/host.eli" truthy?)
+  (import "../support/host.eli" or-value truthy?)
   (import "../support/paths.eli" with-base-path)
+  (import "../site/seo.eli" site-url)
   (import "../support/text.eli" replace-all)
 
   (defconst string-of (js* "String"))
@@ -109,6 +110,60 @@
                               "\n</channel>\n</rss>\n")))
           (writeFileSync (Path/join output-dir "rss.xml") document)))))
 
+  (defun sitemap-entry (location lastmod)
+    (str "<url>\n"
+         "<loc>" (escape-xml location) "</loc>"
+         (if (truthy? lastmod)
+             (str "\n<lastmod>" (escape-xml lastmod) "</lastmod>")
+           "")
+         "\n</url>"))
+
+  (defun write-sitemap (site-data output-dir)
+    (let* ((site (get site-data :site))
+           (base (site-url site)))
+      (when (> (get base :length) 0)
+        (let* ((base-path (get site :basePath))
+               (posts (get site-data :postsDescending))
+               (entries (js-array))
+               (home-lastmod (if (> (get posts :length) 0)
+                                 (let ((first (js-nth 0 posts)))
+                                   (or-value (get first :updatedISO)
+                                             (get first :dateISO)))
+                               nil))
+               (index 0))
+          (js-call entries
+                   :push
+                   (sitemap-entry (str base (with-base-path "/" base-path))
+                                  home-lastmod))
+          (while (< index (get posts :length))
+            (let* ((post (js-nth index posts))
+                   (location (str base (with-base-path (get post :slug) base-path)))
+                   (lastmod (or-value (get post :updatedISO) (get post :dateISO))))
+              (js-call entries :push (sitemap-entry location lastmod)))
+            (setq index (1+ index)))
+          (writeFileSync
+            (Path/join output-dir "sitemap.xml")
+            (str "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
+                 "<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n"
+                 (js-call entries :join "\n")
+                 "\n</urlset>\n"))))))
+
+  (defun write-robots (site-data output-dir)
+    (let ((target (Path/join output-dir "robots.txt")))
+      (when (not (existsSync target))
+        (let* ((site (get site-data :site))
+               (base (site-url site))
+               (sitemap-url (if (> (get base :length) 0)
+                                (str base
+                                     (with-base-path "/sitemap.xml" (get site :basePath)))
+                              nil))
+               (lines (js-array)))
+          (js-call lines :push "User-agent: *")
+          (js-call lines :push "Allow: /")
+          (when (truthy? sitemap-url)
+            (js-call lines :push (str "Sitemap: " sitemap-url)))
+          (writeFileSync target (str (js-call lines :join "\n") "\n"))))))
+
   (defun write-web-manifest (site-data output-dir)
     (when (not (= (get (get site-data :site) :manifest) false))
       (let* ((site (get site-data :site))
@@ -142,4 +197,4 @@
                    :input (Path/join engine-root "engine" "site" "entry-client.eli")))))))
 
   (export reset-output copy-directory copy-content-assets write-feed
-          write-web-manifest build-client))
+          write-robots write-sitemap write-web-manifest build-client))

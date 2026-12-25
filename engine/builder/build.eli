@@ -14,7 +14,7 @@
   (import "./pages.eli" client-tags read-manifest write-pages)
   (import "./site.eli"
           build-client copy-content-assets copy-directory reset-output
-          write-feed write-web-manifest)
+          write-feed write-robots write-sitemap write-web-manifest)
 
   (defconst json-stringify (js* "JSON.stringify"))
 
@@ -64,6 +64,8 @@
             :template (Path/join engine-root "index.html"))
           data))
       (write-feed data output-dir)
+      (write-sitemap data output-dir)
+      (write-robots data output-dir)
       (write-web-manifest data output-dir)))
 
   (defasync build-workspace (options)

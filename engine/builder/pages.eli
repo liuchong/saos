@@ -7,6 +7,7 @@
   (import "node:fs" copyFileSync mkdirSync readFileSync writeFileSync)
   (import "node:path" :as Path)
   (import "../site/app.eli" App PageHead)
+  (import "../site/seo.eli" home-title)
   (import "../site/themes.eli" theme-storage-key)
   (import "../support/host.eli" array? or-value truthy?)
   (import "../support/paths.eli" strip-slashes with-base-path)
@@ -98,7 +99,7 @@
                    :site site
                    :posts (js-call (get site-data :postsDescending) :map list-post)
                    :seo (js-object
-                          :title "All posts"
+                          :title (home-title site)
                           :description (get site :description))))
            (pages (js-array home))
            (source (get site-data :posts))

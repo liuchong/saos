@@ -10,6 +10,15 @@
   (import "../support/host.eli" array? or-value truthy?)
   (import "../support/paths.eli" external-url? with-base-path)
   (import "../ui/element.eli" h h-keyed fragment fragment-keyed)
+  (import "./seo.eli"
+          absolute-url
+          json-for-script
+          page-full-title
+          page-image
+          page-image-alt
+          page-keywords
+          site-url
+          structured-data)
   (import "./themes.eli" theme-label theme-layouts theme-storage-key)
 
   (defconst sidebar-storage-key "saos-sidebar-hidden")
@@ -26,23 +35,196 @@
   ;; ------------------------------------------------------------------- seo
 
   (defun Seo (props)
-    (let* ((default-title (get props :defaultTitle))
+    (let* ((site (get props :site))
+           (page (get props :page))
            (title (get props :title))
            (description (get props :description))
-           (full-title (if (truthy? default-title)
-                           (str title " | " default-title)
-                         title)))
-      (fragment
-        (h "title" nil full-title)
-        (h "meta" (js-object :name "description" :content description))
-        (h "meta" (js-object :property "og:title" :content title))
-        (h "meta" (js-object :property "og:description" :content description))
-        (h "meta" (js-object :property "og:type" :content "website"))
-        (h "meta" (js-object :name "twitter:card" :content "summary"))
-        (h "meta" (js-object :name "twitter:title" :content title))
-        (h "meta" (js-object :name "twitter:description" :content description))
-        ;; The caller's head content belongs after the defaults.
-        (get props :children))))
+           (full-title (page-full-title site page title))
+           (has-site-url (> (get (site-url site) :length) 0))
+           (is-not-found (= (get page :type) "not-found"))
+           (post (if (truthy? page) (get page :post) nil))
+           (keywords (page-keywords site page))
+           (keyword-text (if (> (get keywords :length) 0)
+                             (js-call keywords :join ", ")
+                           nil))
+           (image (page-image site page))
+           (image-url (if (and (truthy? image) has-site-url)
+                          (absolute-url site image)
+                        nil))
+           (image-alt (page-image-alt site page))
+           (author (if (truthy? site) (get site :author) nil))
+           (author-name (if (truthy? author) (get author :name) nil))
+           (seo (if (truthy? site) (get site :seo) nil))
+           (twitter (if (truthy? seo) (get seo :twitter) nil))
+           (verification (if (truthy? seo) (get seo :verification) nil))
+           (language (or-value (if (truthy? site) (get site :language) nil) "en"))
+           (locale (js-call language :replace "-" "_"))
+           (base-path (if (truthy? site) (get site :basePath) "/"))
+           (rss (if (truthy? site) (get site :rss) nil))
+           (rss-enabled (and (truthy? site) (not (= rss false))))
+           (rss-title (or-value (if (truthy? rss) (get rss :title) nil)
+                                (str (or-value (if (truthy? site) (get site :title) nil)
+                                               "Site")
+                                     " RSS Feed")))
+           (manifest (if (truthy? site) (get site :manifest) nil))
+           (manifest-enabled (and (truthy? site) (not (= manifest false))))
+           (robots (if is-not-found
+                       "noindex, follow"
+                     "index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1"))
+           (canonical (if (and has-site-url (not is-not-found))
+                          (absolute-url site (get page :pathname))
+                        nil))
+           (structured (structured-data site page title description))
+           (nodes (js-array)))
+      (js-call nodes :push (h "title" nil full-title))
+      (when (truthy? description)
+        (js-call nodes
+                 :push
+                 (h "meta" (js-object :name "description" :content description))))
+      (when (truthy? keyword-text)
+        (js-call nodes
+                 :push
+                 (h "meta" (js-object :name "keywords" :content keyword-text))))
+      (when (and (truthy? author-name) (> (get author-name :length) 0))
+        (js-call nodes
+                 :push
+                 (h "meta" (js-object :name "author" :content author-name))))
+      (js-call nodes
+               :push
+               (h "meta" (js-object :name "robots" :content robots)))
+      (when (truthy? canonical)
+        (js-call nodes
+                 :push
+                 (h "link" (js-object :rel "canonical" :href canonical))))
+      (when rss-enabled
+        (js-call nodes
+                 :push
+                 (h "link"
+                    (js-object
+                      :rel "alternate"
+                      :type "application/rss+xml"
+                      :title rss-title
+                      :href (with-base-path "/rss.xml" base-path)))))
+      (when manifest-enabled
+        (js-call nodes
+                 :push
+                 (h "link"
+                    (js-object
+                      :rel "manifest"
+                      :href (with-base-path "/manifest.webmanifest" base-path)))))
+      (when (truthy? site)
+        (when (truthy? (get site :title))
+          (js-call nodes
+                   :push
+                   (h "meta"
+                      (js-object :property "og:site_name" :content (get site :title)))))
+        (js-call nodes
+                 :push
+                 (h "meta"
+                    (js-object
+                      :property "og:title"
+                      :content (if (truthy? title) title (get site :title)))))
+        (when (truthy? description)
+          (js-call nodes
+                   :push
+                   (h "meta" (js-object :property "og:description" :content description))))
+        (js-call nodes
+                 :push
+                 (h "meta"
+                    (js-object
+                      :property "og:type"
+                      :content (if (= (get page :type) "post") "article" "website"))))
+        (js-call nodes
+                 :push
+                 (h "meta" (js-object :property "og:locale" :content locale)))
+        (when (truthy? canonical)
+          (js-call nodes
+                   :push
+                   (h "meta" (js-object :property "og:url" :content canonical))))
+        (when (truthy? image-url)
+          (js-call nodes
+                   :push
+                   (h "meta" (js-object :property "og:image" :content image-url))))
+        (when (and (truthy? image-url) (truthy? image-alt))
+          (js-call nodes
+                   :push
+                   (h "meta"
+                      (js-object :property "og:image:alt" :content image-alt))))
+        (when (= (get page :type) "post")
+          (when (truthy? (get post :dateISO))
+            (js-call nodes
+                     :push
+                     (h "meta"
+                        (js-object
+                          :property "article:published_time"
+                          :content (get post :dateISO)))))
+          (let ((modified (if (truthy? post)
+                              (or-value (get post :updatedISO) (get post :dateISO))
+                            nil)))
+            (when (truthy? modified)
+              (js-call nodes
+                       :push
+                       (h "meta"
+                          (js-object
+                            :property "article:modified_time"
+                            :content modified)))))))
+      (when (truthy? site)
+        (js-call nodes
+                 :push
+                 (h "meta"
+                    (js-object
+                      :name "twitter:card"
+                      :content (if (truthy? image-url) "summary_large_image" "summary"))))
+        (js-call nodes
+                 :push
+                 (h "meta"
+                    (js-object
+                      :name "twitter:title"
+                      :content (if (truthy? title) title (get site :title)))))
+        (when (truthy? description)
+          (js-call nodes
+                   :push
+                   (h "meta"
+                      (js-object :name "twitter:description" :content description))))
+        (when (truthy? image-url)
+          (js-call nodes
+                   :push
+                   (h "meta" (js-object :name "twitter:image" :content image-url))))
+        (when (and (truthy? twitter) (> (get twitter :length) 0))
+          (js-call nodes
+                   :push
+                   (h "meta" (js-object :name "twitter:site" :content twitter)))
+          (js-call nodes
+                   :push
+                   (h "meta" (js-object :name "twitter:creator" :content twitter)))))
+      (when (truthy? verification)
+        (let ((fields (js-array
+                        (js-array "google" "google-site-verification")
+                        (js-array "bing" "msvalidate.01")
+                        (js-array "baidu" "baidu-site-verification")
+                        (js-array "yandex" "yandex-verification")))
+              (index 0))
+          (while (< index (get fields :length))
+            (let* ((pair (js-nth index fields))
+                   (value (get verification (js-nth 0 pair))))
+              (when (and (truthy? value) (> (get value :length) 0))
+                (js-call nodes
+                         :push
+                         (h "meta"
+                            (js-object :name (js-nth 1 pair) :content value)))))
+            (setq index (1+ index)))))
+      (when (truthy? structured)
+        (js-call nodes
+                 :push
+                 (h "script"
+                    (js-object
+                      :type "application/ld+json"
+                      :dangerouslySetInnerHTML
+                      (js-object :__html (json-for-script structured))))))
+      ;; The caller's head content belongs after the defaults.
+      (when (truthy? (get props :children))
+        (js-call nodes :push (get props :children)))
+      (fragment nodes)))
 
   ;; ------------------------------------------------------------------- bio
 

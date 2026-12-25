@@ -5,6 +5,7 @@
   (import "../support/paths.eli" with-base-path strip-base-path)
   (import "../ui/element.eli" h h-keyed)
   (import "./components.eli" Layout Bio Seo GiscusComments)
+  (import "./seo.eli" home-title)
 
   (defconst pre-wrap-style
     (js-object
@@ -75,7 +76,7 @@
                         :site site
                         :posts (get site-data :postsDescending)
                         :seo (js-object
-                               :title "All posts"
+                               :title (home-title site)
                                :description (get site :description)))))
             (when (truthy? recent)
               (put home :recentPosts recent))
@@ -245,13 +246,19 @@
   ;; markup as the engine it replaced cannot otherwise be told apart from it in
   ;; the artifact itself.
   (defun PageHead (props)
-    (let ((page (get props :page)))
+    (let* ((page (get props :page))
+           (site (get page :site))
+           (seo (get page :seo))
+           (title (or-value (get seo :title)
+                            (if (truthy? site) (get site :title) nil)))
+           (description (or-value (get seo :description)
+                                  (if (truthy? site) (get site :description) nil))))
       (h Seo
          (js-object
-           :defaultTitle (get (get page :site) :title)
-           :description (or-value (get (get page :seo) :description)
-                                  (get (get page :site) :description))
-           :title (get (get page :seo) :title))
+           :site site
+           :page page
+           :description description
+           :title title)
          (h "meta"
             (js-object
               :name "generator"
