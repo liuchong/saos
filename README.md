@@ -77,14 +77,22 @@ content/blog/
 ---
 title: Hello, source
 date: 2026-08-27
+updated: 2026-09-01
 description: The first post.
+keywords:
+  - source
+  - writing
+image: /images/share.png
+imageAlt: Sharing image for this post
 ---
 
 The rest is Markdown.
 ```
 
 Direct files such as `content/blog/hello.mdx` are supported too. Set
-`draft: true` in frontmatter to omit a post from production builds.
+`draft: true` in frontmatter to omit a post from production builds. The
+`updated`, `keywords`, `image`, and `imageAlt` fields are optional SEO metadata;
+see [SEO](#seo) below.
 
 ## Configure
 
@@ -101,6 +109,13 @@ export default {
     summary: "writes programs and prose.",
     avatar: "/images/avatar.png",
     link: { label: "GitHub", href: "https://github.com/ada" },
+    sameAs: ["https://x.com/ada"],
+  },
+  seo: {
+    homeTitle: "Ada's Blog",
+    keywords: ["notes", "programming"],
+    image: "/images/share.png",
+    imageAlt: "Ada's Blog",
   },
   comments: {
     provider: "giscus",
@@ -119,12 +134,13 @@ export default {
 | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `title`, `description`, `siteUrl`, `language` | Site identity, the URL the feed links to, and the document language                                                                                                                                                                                                                                                                                                                                                                                                            |
 | `basePath`                                    | URL prefix, for a project page rather than a domain root                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| `author`                                      | `name`, `summary`, `avatar`, `avatarAlt`, `link`                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| `author`                                      | `name`, `summary`, `avatar`, `avatarAlt`, `link`, and optional `url`, `sameAs`, `jobTitle`, `knowsAbout`, `email` for structured data                                                                                                                                                                                                                                                                                                                                          |
 | `comments`                                    | Giscus settings: `provider`, `repo`, `repoId`, `category`, `categoryId`, and the optional `mapping`, `strict`, `reactions`, `emitMetadata`, `inputPosition`, `theme`, `language`                                                                                                                                                                                                                                                                                               |
 | `footer`                                      | `label` and `href`, or `links` for several credits, or `false` for none                                                                                                                                                                                                                                                                                                                                                                                                        |
 | `rss`                                         | `title` for the feed, or `false` for no feed                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | `sidebar`                                     | Optional sidebar with `position` (`"auto"`, `"right"`, `"left"`), `divider` (`"auto"`, `true`, `false`), `hideOnHome`, `collapsible`, `defaultHidden` (default `false`), `autoHide` (default `true`; supports `false`, `true`, or `{ enabled, timeout, leaveDelay, revealDelay, edgeSize }`), and ordered `sections` (`type: "recent-posts"` or `type: "links"`, each with `title`, `titleHref`, `limit` default `5`, `moreLabel`, `endLabel`, `endHref`), or `false` for none |
 | `toc`                                         | Article table of contents on the side opposite the sidebar: `false` to disable it, or `{ title, minLevel, maxLevel }` to customize it (defaults to on, level 2–4, and a localized title). Headings always get stable anchors                                                                                                                                                                                                                                                   |
+| `seo`                                         | Optional search and sharing metadata: `homeTitle`, `keywords` (array or comma-separated string), `image`, `imageAlt`, `twitter`, and `verification` (`google`, `bing`, `baidu`, `yandex`)                                                                                                                                                                                                                                                                                      |
 | `theme`                                       | Theme preset name (`classic`, `paper`, `ink`, `midnight`, `forest`, `nordic`, `terminal`, `sunset`, `obsidian`, `brutalist`) or `{ name, switcher, tokens, css, cssFile }` (`switcher` is `false` by default; pass `true` for all 10 presets or an array of preset names), or `false` for none                                                                                                                                                                                 |
 | `manifest`                                    | `shortName`, `backgroundColor`, `display`, `icons`, or `false` for no web manifest                                                                                                                                                                                                                                                                                                                                                                                             |
 
@@ -133,6 +149,29 @@ its discussion and keeps the comment thread attached to the article.
 
 Every page carries `<meta name="generator" content="SAOS (Eliscript engine)">`,
 so a built site says which engine produced it.
+
+### SEO
+
+When `siteUrl` is set, SAOS emits canonical links, `sitemap.xml`, Open Graph and
+Twitter tags, and JSON-LD for the website, author, articles, and breadcrumbs.
+The home page title is `seo.homeTitle` (falling back to `title`); article titles
+are `<article title> · <site title>`. `description` is the home meta description
+and each post's `description` (or excerpt) is its meta description.
+
+`seo.keywords` populates the home page keywords; post keywords come from
+frontmatter and fall back to the site keywords. Keywords also appear in JSON-LD.
+Search engines treat meta keywords as supplementary; titles, descriptions, and
+page content matter more.
+
+The `author` fields `url`, `sameAs`, `jobTitle`, `knowsAbout`, and `email` are
+optional and appear in the Person structured data only when filled. The
+existing `author.link` is included in `sameAs` automatically. A post can set
+`updated` (for `dateModified` and sitemap `lastmod`), `keywords`, `image`, and
+`imageAlt`; the site-level image is used when a post has none.
+
+Pages that are not found carry `noindex`. Without a custom `robots.txt`, SAOS
+writes one with the sitemap URL; a `robots.txt` in the public directory is
+preserved.
 
 ## Action Inputs
 
