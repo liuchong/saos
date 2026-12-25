@@ -11,20 +11,22 @@
   (import "remark-gfm" :default remark-gfm)
   (import "rehype-prism-plus" :default rehype-prism)
   (import "./code-blocks.eli" wrap-code-blocks)
+  (import "./headings.eli" add-heading-anchors)
 
   (defconst string-of (js* "String"))
 
-  (defconst compiler-options
+  (defun make-compiler-options (heading-options)
     (js-object
       :outputFormat "function-body"
       :remarkPlugins (js-array remark-gfm)
       :rehypePlugins
       (js-array
         (js-array rehype-prism (js-object :ignoreMissing t))
-        wrap-code-blocks)))
+        wrap-code-blocks
+        (js-array add-heading-anchors heading-options))))
 
-  (defasync mdx-to-html (mdx)
-    (let* ((code (funcall string-of (await (compile mdx compiler-options))))
+  (defasync mdx-to-html (mdx options)
+    (let* ((code (funcall string-of (await (compile mdx (make-compiler-options options)))))
            (rendered (await (run code runtime))))
       (renderToStaticMarkup
         (js-call runtime :jsx (get rendered :default) (js-object)))))

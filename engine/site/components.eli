@@ -384,6 +384,144 @@
                         :strokeLinecap "round"
                         :strokeLinejoin "round"))))))
 
+  ;; ------------------------------------------------------------ article toc
+
+  (defun toc-heading-label (site)
+    (let ((toc (if (truthy? site) (get site :toc) nil)))
+      (if (and (truthy? toc) (truthy? (get toc :title)))
+          (get toc :title)
+        (if (chinese-language? (if (truthy? site) (get site :language) nil))
+            "本文目录"
+          "On this page"))))
+
+  (defun min-heading-depth (headings)
+    (let ((min-depth 6)
+          (index 0))
+      (while (< index (get headings :length))
+        (let ((depth (or-value (get (js-nth index headings) :depth) 2)))
+          (when (< depth min-depth)
+            (setq min-depth depth)))
+        (setq index (1+ index)))
+      min-depth))
+
+  (defun decode-hash-id (win)
+    (let ((raw (if (truthy? win) (or-value (get (get win :location) :hash) "") "")))
+      (if (<= (get raw :length) 1)
+          ""
+        (let ((fragment-part (js-call raw :slice 1)))
+          (funcall
+            (js* "((value) => { try { return decodeURIComponent(value); } catch (_) { return value; } })")
+            fragment-part)))))
+
+  (defun ArticleToc (props)
+    (let* ((headings (get props :headings))
+           (site (get props :site))
+           (pathname (get props :pathname))
+           (toc-title (toc-heading-label site))
+           (base-depth (min-heading-depth headings))
+           (first-id (if (> (get headings :length) 0) (get (js-nth 0 headings) :id) ""))
+           (active-state (useState first-id))
+           (active-id (js-nth 0 active-state))
+           (set-active-id (js-nth 1 active-state))
+           (lock-ref (useRef nil)))
+      (useEffect
+        (lambda ()
+          (let ((win (browser-window))
+                (doc (browser-document)))
+            (if (not (and (truthy? win) (truthy? doc) (> (get headings :length) 0)))
+                (js* "undefined")
+              (let* ((clear-lock
+                       (lambda ()
+                         (put lock-ref :current nil)))
+                     (pick-active
+                       (lambda ()
+                         (let ((lock (get lock-ref :current)))
+                           (if (and (truthy? lock) (< (funcall now-ms) (get lock :until)))
+                               (let ((target-el (js-call doc :getElementById (get lock :id))))
+                                 (when (and (truthy? target-el)
+                                            (let ((top (get (js-call target-el :getBoundingClientRect) :top)))
+                                              (and (>= top -20) (<= top 160))))
+                                   (put lock-ref :current nil))
+                                 (funcall set-active-id (get lock :id)))
+                             (progn
+                               (put lock-ref :current nil)
+                               (let* ((doc-el (get doc :documentElement))
+                                      (scroll-y (or-value (get win :scrollY) 0))
+                                      (viewport-h (or-value (get win :innerHeight) 0))
+                                      (scroll-h (if (truthy? doc-el) (or-value (get doc-el :scrollHeight) 0) 0))
+                                      (at-bottom (and (> scroll-h 0)
+                                                      (> scroll-y 0)
+                                                      (>= (+ scroll-y viewport-h) (- scroll-h 24))))
+                                      (picked (get (js-nth 0 headings) :id)))
+                                 (if at-bottom
+                                     (setq picked (get (js-nth (- (get headings :length) 1) headings) :id))
+                                   (let ((idx 0))
+                                     (while (< idx (get headings :length))
+                                       (let* ((entry (js-nth idx headings))
+                                              (el (js-call doc :getElementById (get entry :id))))
+                                         (when (and (truthy? el)
+                                                    (<= (get (js-call el :getBoundingClientRect) :top) 140))
+                                           (setq picked (get entry :id))))
+                                       (setq idx (1+ idx)))))
+                                 (funcall set-active-id picked)))))))
+                     (on-hash-change
+                       (lambda ()
+                         (let ((hash-id (decode-hash-id win)))
+                           (if (and (> (get hash-id :length) 0)
+                                    (truthy? (js-call doc :getElementById hash-id)))
+                               (progn
+                                 (put lock-ref :current (js-object :id hash-id :until (+ (funcall now-ms) 1000)))
+                                 (funcall set-active-id hash-id))
+                             (funcall pick-active)))))
+                     (passive-opts (js-object :passive t)))
+                (funcall on-hash-change)
+                (js-call win :addEventListener "scroll" pick-active passive-opts)
+                (js-call win :addEventListener "resize" pick-active passive-opts)
+                (js-call win :addEventListener "hashchange" on-hash-change)
+                (js-call win :addEventListener "wheel" clear-lock passive-opts)
+                (js-call win :addEventListener "touchmove" clear-lock passive-opts)
+                (lambda ()
+                  (js-call win :removeEventListener "scroll" pick-active)
+                  (js-call win :removeEventListener "resize" pick-active)
+                  (js-call win :removeEventListener "hashchange" on-hash-change)
+                  (js-call win :removeEventListener "wheel" clear-lock)
+                  (js-call win :removeEventListener "touchmove" clear-lock))))))
+        (js-array headings pathname))
+      (let ((items (js-array))
+            (index 0))
+        (while (< index (get headings :length))
+          (let* ((entry (js-nth index headings))
+                 (id (get entry :id))
+                 (depth (or-value (get entry :depth) base-depth))
+                 (raw-level (- depth base-depth))
+                 (level (cond ((< raw-level 0) 0) ((> raw-level 3) 3) (t raw-level)))
+                 (is-active (= active-id id))
+                 (link-props (js-object
+                               :className (if is-active "toc-link is-active" "toc-link")
+                               :href (str "#" id)
+                               :onClick (lambda ()
+                                          (put lock-ref :current (js-object :id id :until (+ (funcall now-ms) 1000)))
+                                          (funcall set-active-id id)))))
+            (when is-active
+              (put link-props :aria-current "location"))
+            (js-call items
+                     :push
+                     (h-keyed "li"
+                              (js-object
+                                :className (str "toc-item toc-depth-" level)
+                                :data-depth depth)
+                              id
+                              (h "a" link-props (get entry :text)))))
+          (setq index (1+ index)))
+        (h "aside"
+           (js-object :id "saos-article-toc" :className "article-toc" :aria-label toc-title)
+           (h "div"
+              (js-object :className "article-toc-inner")
+              (h "nav"
+                 (js-object :className "toc-nav" :aria-label toc-title)
+                 (h "h2" (js-object :className "toc-title") toc-title)
+                 (h "ol" (js-object :className "toc-list") items)))))))
+
   ;; ---------------------------------------------------------- theme switcher
 
   (defun ThemeSwitcher (props)
@@ -459,10 +597,13 @@
            (site (get props :site))
            (title (get props :title))
            (recent-posts (get props :recentPosts))
+           (headings (get props :headings))
            (is-root (= pathname "/"))
            (sidebar (if (truthy? site) (get site :sidebar) nil))
            (hide-on-home (and is-root (truthy? sidebar) (= (get sidebar :hideOnHome) t)))
            (has-sidebar (and (not hide-on-home) (has-sidebar-content? site recent-posts pathname)))
+           (toc-enabled (not (= (if (truthy? site) (get site :toc) nil) false)))
+           (has-toc (and toc-enabled (array? headings) (> (get headings :length) 0)))
            (collapsible (and has-sidebar (= (get sidebar :collapsible) t)))
            (default-hidden (and has-sidebar (= (get sidebar :defaultHidden) t)))
            (auto-hide (if has-sidebar (get sidebar :autoHide) nil))
@@ -482,6 +623,7 @@
            (active-theme (js-nth 0 theme-state))
            (set-active-theme (js-nth 1 theme-state))
            (active-side (resolve-sidebar-side sidebar-pos active-theme))
+           (toc-side (if (= active-side "right") "left" "right"))
            (sidebar-state (useState default-hidden))
            (sidebar-hidden (js-nth 0 sidebar-state))
            (set-sidebar-hidden (js-nth 1 sidebar-state))
@@ -529,21 +671,28 @@
         (lambda ()
           (let ((win (browser-window))
                 (doc (browser-document)))
-            (if (not (and has-sidebar (truthy? win) (truthy? doc)))
+            (if (not (and (or has-sidebar has-toc) (truthy? win) (truthy? doc)))
                 (js* "undefined")
-              (let* ((last-top -1)
+              (let* ((last-sidebar-top -1)
+                     (last-toc-top -1)
+                     (sync-element-top
+                       (lambda (id prop-name last-val)
+                         (let ((el (js-call doc :getElementById id)))
+                           (if (not (truthy? el))
+                               last-val
+                             (let* ((raw-top (js-call (js* "Math") :round (get (js-call el :getBoundingClientRect) :top)))
+                                    (clamped (if (< raw-top 32) 32 raw-top)))
+                               (when (not (= clamped last-val))
+                                 (js-call (get el :style) :setProperty prop-name (str clamped "px")))
+                               clamped)))))
                      (sync-viewport-top
                        (lambda ()
-                         (let ((aside-el (js-call doc :getElementById "saos-sidebar")))
-                           (when (truthy? aside-el)
-                             (let* ((raw-top (js-call (js* "Math") :round (get (js-call aside-el :getBoundingClientRect) :top)))
-                                    (clamped (if (< raw-top 32) 32 raw-top)))
-                               (when (not (= clamped last-top))
-                                 (setq last-top clamped)
-                                 (js-call (get aside-el :style)
-                                          :setProperty
-                                          "--sidebar-viewport-top"
-                                          (str clamped "px"))))))))
+                         (when has-sidebar
+                           (setq last-sidebar-top
+                                 (funcall sync-element-top "saos-sidebar" "--sidebar-viewport-top" last-sidebar-top)))
+                         (when has-toc
+                           (setq last-toc-top
+                                 (funcall sync-element-top "saos-article-toc" "--toc-viewport-top" last-toc-top)))))
                      (passive-opts (js-object :passive t)))
                 (funcall sync-viewport-top)
                 (js-call win :addEventListener "scroll" sync-viewport-top passive-opts)
@@ -551,7 +700,7 @@
                 (lambda ()
                   (js-call win :removeEventListener "scroll" sync-viewport-top)
                   (js-call win :removeEventListener "resize" sync-viewport-top))))))
-        (js-array has-sidebar pathname))
+        (js-array has-sidebar has-toc pathname))
       (useEffect
         (lambda ()
           (let ((win (browser-window))
@@ -763,7 +912,7 @@
                        (if (= credit-index 0) " " " and ")
                        (h "a" (js-object :href (get link :href)) (get link :label)))))
           (setq credit-index (1+ credit-index)))
-        (let ((footer-node
+        (let* ((footer-node
                 (if (not (= (get site :footer) false))
                     (let ((credits-line (js-array)))
                       ;; The copyright line and the credits are siblings, not a
@@ -798,11 +947,16 @@
                          nil))
                   (h "header" (js-object :className "global-header") header)))
               (body-node
-                (if has-sidebar
+                (if (or has-sidebar has-toc)
                     (h "div"
                        (js-object :className "site-body")
                        (h "main" nil (get props :children))
-                       (h Sidebar (js-object :site site :pathname pathname :recentPosts recent-posts)))
+                       (if has-sidebar
+                           (h Sidebar (js-object :site site :pathname pathname :recentPosts recent-posts))
+                         nil)
+                       (if has-toc
+                           (h ArticleToc (js-object :headings headings :site site :pathname pathname))
+                         nil))
                   (h "main" nil (get props :children))))
               (edge-handle-node
                 (if (and has-sidebar (or auto-hide-enabled collapsible))
@@ -814,9 +968,18 @@
                          :onReveal reveal-from-handle
                          :onHoverReveal hover-reveal-from-handle))
                   nil))
+              (wrapper-class
+                (js-call
+                  (js-call (js-array "global-wrapper"
+                                     (if has-sidebar "global-wrapper--with-sidebar" nil)
+                                     (if has-toc "global-wrapper--with-toc" nil))
+                           :filter
+                           (js* "Boolean"))
+                  :join
+                  " "))
               (wrapper-props
                 (js-object
-                  :className (if has-sidebar "global-wrapper global-wrapper--with-sidebar" "global-wrapper")
+                  :className wrapper-class
                   :data-is-root-path is-root)))
           (when has-sidebar
             (cond
@@ -825,6 +988,8 @@
             (cond
               ((= sidebar-div t) (put wrapper-props :data-sidebar-divider "true"))
               ((= sidebar-div false) (put wrapper-props :data-sidebar-divider "false"))))
+          (when has-toc
+            (put wrapper-props :data-toc-position toc-side))
           (h "div"
              wrapper-props
              edge-handle-node
@@ -881,4 +1046,4 @@
         (js-array config))
       (if enabled (h "div" (js-object :ref holder)) nil)))
 
-  (export Seo Bio Layout Sidebar SidebarToggle SidebarEdgeHandle ThemeSwitcher GiscusComments))
+  (export Seo Bio Layout Sidebar ArticleToc SidebarToggle SidebarEdgeHandle ThemeSwitcher GiscusComments))

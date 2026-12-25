@@ -30,7 +30,7 @@
   },
   "devDependencies": {
     "@vitejs/plugin-react": "^6.3.0",
-    "eliscript": "^0.1.5",
+    "eliscript": "^0.1.6",
     "playwright-core": "^1.65.1",
     "prettier": "^3.10.1"
   },

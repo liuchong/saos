@@ -232,6 +232,35 @@
          result))
       (t nil)))
 
+  (defun normalize-toc (raw)
+    (cond
+      ((= raw false) false)
+      ((= raw t) (js-object :enabled t :minLevel 2 :maxLevel 4))
+      ((funcall is-object? raw)
+       (if (= (get raw :enabled) false)
+           false
+         (let* ((raw-min (get raw :minLevel))
+                (raw-max (get raw :maxLevel))
+                (min-level (if (and (funcall valid-positive-int? raw-min)
+                                    (>= raw-min 2)
+                                    (<= raw-min 6))
+                               raw-min
+                             2))
+                (max-level (if (and (funcall valid-positive-int? raw-max)
+                                    (>= raw-max min-level)
+                                    (<= raw-max 6))
+                               raw-max
+                             (if (> min-level 4) min-level 4)))
+                (result (js-object
+                          :enabled t
+                          :minLevel min-level
+                          :maxLevel max-level)))
+           (when (and (funcall is-string? (get raw :title))
+                      (> (get (get raw :title) :length) 0))
+             (put result :title (get raw :title)))
+           result)))
+      (t nil)))
+
   (defun merge-site-config (raw)
     (let* ((source (or raw (js-object)))
            (defaults (default-site-config))
@@ -286,6 +315,12 @@
                 (put merged :theme normalized-theme)
               (funcall delete-key merged "theme")))
         (funcall delete-key merged "theme"))
+      (if (has-own? source "toc")
+          (let ((normalized-toc (normalize-toc (get source :toc))))
+            (if (not (nil? normalized-toc))
+                (put merged :toc normalized-toc)
+              (funcall delete-key merged "toc")))
+        (funcall delete-key merged "toc"))
       merged))
 
   (defun resolve-theme-css-file (raw config-path)
@@ -318,4 +353,4 @@
         (setq raw (funcall object-assign (js-object) raw (js-object :basePath base-path))))
       (merge-site-config raw)))
 
-  (export default-site-config merge-site-config load-site-config normalize-sidebar normalize-theme))
+  (export default-site-config merge-site-config load-site-config normalize-sidebar normalize-theme normalize-toc))

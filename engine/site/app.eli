@@ -179,7 +179,8 @@
          (js-object :pathname (get page :pathname)
                     :site site
                     :title site-title
-                    :recentPosts (get page :recentPosts))
+                    :recentPosts (get page :recentPosts)
+                    :headings (get post :headings))
          (h "article"
             (js-object
               :className "blog-post"

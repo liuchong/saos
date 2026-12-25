@@ -1,0 +1,145 @@
+;; Heading anchor generation and table-of-contents extraction.
+;;
+;; Shared by both the Markdown and MDX pipelines as a unified rehype plugin.
+;; Adds stable Unicode-friendly `id` attributes and subtle `#` anchor links to
+;; visible h2-h6 headings (preserving any explicit `id` already present), and
+;; collects TOC entries within the configured depth range.
+
+(module saos.renderer.headings
+  (import "../support/host.eli" absent? array? or-value truthy?)
+
+  (defconst has-own (js* "((object, key) => Object.prototype.hasOwnProperty.call(object, key))"))
+  (defconst slug-strip (js* "/[^\\p{L}\\p{N}\\s-]+/gu"))
+  (defconst space-to-dash (js* "/[\\s-]+/g"))
+  (defconst trim-dash (js* "/^-+|-+$/g"))
+  (defconst whitespace-collapse (js* "/\\s+/g"))
+
+  (defun heading-depth (tag-name)
+    (cond
+      ((= tag-name "h2") 2)
+      ((= tag-name "h3") 3)
+      ((= tag-name "h4") 4)
+      ((= tag-name "h5") 5)
+      ((= tag-name "h6") 6)
+      (t 0)))
+
+  (defun has-class? (node name)
+    (let* ((properties (if (absent? node) nil (get node :properties)))
+           (class-name (if (absent? properties) nil (get properties :className))))
+      (cond
+        ((array? class-name) (js-call class-name :includes name))
+        ((= class-name name) t)
+        (t false))))
+
+  (defun has-attr? (node name)
+    (let ((properties (if (absent? node) nil (get node :properties))))
+      (and (not (absent? properties))
+           (truthy? (funcall has-own properties name)))))
+
+  (defun node-text (node)
+    (cond
+      ((absent? node) "")
+      ((or (= (get node :type) "text") (= (get node :type) "raw"))
+       (or-value (get node :value) ""))
+      ((array? (get node :children))
+       (if (has-class? node "heading-anchor")
+           ""
+         (let ((parts (js-array))
+               (children (get node :children))
+               (index 0))
+           (while (< index (get children :length))
+             (js-call parts :push (node-text (js-nth index children)))
+             (setq index (1+ index)))
+           (js-call parts :join ""))))
+      (t "")))
+
+  (defun normalize-heading-text (value)
+    (js-call (js-call (or-value value "") :replace whitespace-collapse " ") :trim))
+
+  (defun slugify-heading (text used)
+    (let* ((lowered (js-call (normalize-heading-text text) :toLowerCase))
+           (cleaned (js-call (js-call (js-call lowered :replace slug-strip "")
+                                      :replace space-to-dash "-")
+                             :replace trim-dash ""))
+           (base (if (> (get cleaned :length) 0) cleaned "section"))
+           (candidate base)
+           (suffix 2))
+      (while (truthy? (funcall has-own used candidate))
+        (setq candidate (str base "-" suffix))
+        (setq suffix (1+ suffix)))
+      (put used candidate t)
+      candidate))
+
+  (defun anchor-link (id)
+    (js-object
+      :type "element"
+      :tagName "a"
+      :properties
+      (js-object
+        :className (js-array "heading-anchor")
+        :href (str "#" id)
+        :ariaHidden "true"
+        :tabIndex -1)
+      :children (js-array (js-object :type "text" :value "#"))))
+
+  (defun has-anchor-child? (node)
+    (let ((children (if (absent? node) nil (get node :children))))
+      (if (not (array? children))
+          false
+        (let ((found false)
+              (index 0))
+          (while (and (< index (get children :length)) (not found))
+            (when (has-class? (js-nth index children) "heading-anchor")
+              (setq found t))
+            (setq index (1+ index)))
+          found))))
+
+  (defun visit-headings (node used collected min-level max-level in-footnotes)
+    (when (and (not (absent? node)) (array? (get node :children)))
+      (let* ((is-footnote-section (or in-footnotes (has-attr? node "dataFootnotes")))
+             (children (get node :children))
+             (index 0))
+        (while (< index (get children :length))
+          (let* ((child (js-nth index children))
+                 (tag (if (absent? child) nil (get child :tagName)))
+                 (depth (if (truthy? tag) (heading-depth tag) 0))
+                 (skip (or is-footnote-section (has-class? child "sr-only"))))
+            (if (and (= (get child :type) "element") (> depth 0))
+                (let* ((properties (or (get child :properties) (js-object)))
+                       (existing-id (get properties :id))
+                       (text (normalize-heading-text (node-text child)))
+                       (id (cond
+                             ((and (truthy? existing-id) (not (= existing-id "")))
+                              (put used existing-id t)
+                              existing-id)
+                             (skip nil)
+                             (t (slugify-heading text used)))))
+                  (put child :properties properties)
+                  (when (and (not skip) (truthy? id))
+                    (put properties :id id)
+                    (when (not (has-anchor-child? child))
+                      (let ((heading-children (if (array? (get child :children))
+                                                  (get child :children)
+                                                (js-array))))
+                        (js-call heading-children :push (anchor-link id))
+                        (put child :children heading-children)))
+                    (when (and (array? collected)
+                               (>= depth min-level)
+                               (<= depth max-level)
+                               (> (get text :length) 0))
+                      (js-call collected
+                               :push
+                               (js-object :id id :text text :depth depth)))))
+              (visit-headings child used collected min-level max-level is-footnote-section)))
+          (setq index (1+ index)))))
+    node)
+
+  (defun add-heading-anchors (options)
+    (let* ((opts (or options (js-object)))
+           (collected (get opts :headings))
+           (min-level (or-value (get opts :minLevel) 2))
+           (max-level (or-value (get opts :maxLevel) 4)))
+      (lambda (tree)
+        (visit-headings tree (js-object) collected min-level max-level false))))
+
+  (export add-heading-anchors slugify-heading))

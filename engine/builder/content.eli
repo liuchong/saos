@@ -52,7 +52,7 @@
                     (Path/join (get parsed :dir) (get parsed :name)))))
       (normalize-slug (js-call (js-call parts :split separator) :join "/"))))
 
-  (defasync build-post (content-dir file-path)
+  (defasync build-post (content-dir file-path toc-config)
     (let* ((relative (Path/relative content-dir file-path))
            (source (readFileSync file-path "utf8"))
            (parsed (parse-markdown-file source))
@@ -66,33 +66,43 @@
                (date (parse-post-date (get data :date) relative))
                (description (if (truthy? (get data :description))
                                 (get data :description)
-                              "")))
-          (js-object
-            :slug slug
-            :title title
-            :date (format-display-date date)
-            :dateISO (js-call date :toISOString)
-            :description description
-            :excerpt
-            (escape-html
-              (if (= description "")
-                  (create-excerpt (get parsed :content))
-                description))
-            :html
-            (if (js-call file-path :endsWith ".mdx")
-                (await (mdx-to-html (get parsed :content)))
-              (await (markdown-to-html (get parsed :content)))))))))
+                              ""))
+               (collect-toc (not (= toc-config false)))
+               (headings (if collect-toc (js-array) nil))
+               (heading-options
+                 (js-object
+                   :headings headings
+                   :minLevel (if (truthy? toc-config) (get toc-config :minLevel) 2)
+                   :maxLevel (if (truthy? toc-config) (get toc-config :maxLevel) 4)))
+               (html (if (js-call file-path :endsWith ".mdx")
+                         (await (mdx-to-html (get parsed :content) heading-options))
+                       (await (markdown-to-html (get parsed :content) heading-options))))
+               (post (js-object
+                       :slug slug
+                       :title title
+                       :date (format-display-date date)
+                       :dateISO (js-call date :toISOString)
+                       :description description
+                       :excerpt
+                       (escape-html
+                         (if (= description "")
+                             (create-excerpt (get parsed :content))
+                           description))
+                       :html html)))
+          (when (and collect-toc (> (get headings :length) 0))
+            (put post :headings headings))
+          post))))
 
   (defun compare-dates (left right)
     (- (js-call (make-date (get left :dateISO)) :getTime)
        (js-call (make-date (get right :dateISO)) :getTime)))
 
-  (defasync collect-posts (content-dir)
+  (defasync collect-posts (content-dir toc-config)
     (let ((files (walk-markdown-files content-dir))
           (collected (js-array))
           (index 0))
       (while (< index (get files :length))
-        (let ((post (await (build-post content-dir (js-nth index files)))))
+        (let ((post (await (build-post content-dir (js-nth index files) toc-config))))
           (when (not (nil? post))
             (js-call collected :push post)))
         (setq index (1+ index)))
@@ -132,8 +142,9 @@
       by-slug))
 
   (defasync load-site-data (content-dir site)
-    (let* ((ascending (link-neighbours
-                        (js-call (await (collect-posts content-dir)) :sort compare-dates)))
+    (let* ((toc-config (if (truthy? site) (get site :toc) nil))
+           (ascending (link-neighbours
+                        (js-call (await (collect-posts content-dir toc-config)) :sort compare-dates)))
            (descending (js-call (js-call ascending :slice) :reverse)))
       (js-object
         :site site

@@ -13,31 +13,37 @@
   (import "rehype-prism-plus" :default rehype-prism)
   (import "rehype-stringify" :default rehype-stringify)
   (import "./code-blocks.eli" wrap-code-blocks)
+  (import "./headings.eli" add-heading-anchors)
 
   (defconst string-of (js* "String"))
 
-  (defconst processor
+  (defun create-processor (heading-options)
     (js-call
       (js-call
         (js-call
           (js-call
             (js-call
-              (js-call (js-call (unified) :use remark-parse) :use remark-gfm)
+              (js-call
+                (js-call (js-call (unified) :use remark-parse) :use remark-gfm)
+                :use
+                remark-rehype
+                (js-object :allowDangerousHtml t))
               :use
-              remark-rehype
-              (js-object :allowDangerousHtml t))
+              rehype-raw)
             :use
-            rehype-raw)
+            rehype-prism
+            (js-object :ignoreMissing t))
           :use
-          rehype-prism
-          (js-object :ignoreMissing t))
+          wrap-code-blocks)
         :use
-        wrap-code-blocks)
+        add-heading-anchors
+        heading-options)
       :use
       rehype-stringify
       (js-object :allowDangerousHtml t)))
 
-  (defasync markdown-to-html (markdown)
-    (funcall string-of (await (js-call processor :process markdown))))
+  (defasync markdown-to-html (markdown options)
+    (let ((processor (create-processor options)))
+      (funcall string-of (await (js-call processor :process markdown)))))
 
   (export markdown-to-html))
