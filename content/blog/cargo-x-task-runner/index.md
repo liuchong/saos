@@ -2,6 +2,11 @@
 title: "再聊 cargo-x"
 date: "2026-12-02T10:00:00+08:00"
 description: "2018 年随手写的第三方 cargo 子命令，这些年一直用着，慢慢改成了支持 x.toml 和增量缓存的项目任务运行器"
+keywords:
+  - Cargo
+  - Rust
+  - 任务运行器
+  - 子命令
 ---
 
 上回 2018 年写过一篇 [写一个第三方 cargo 子命令](/write-a-third-party-cargo-subcommand/)，当时就是嫌项目里一串长 shell 命令反复敲太容易忘，翻了翻 Cargo 文档发现往 `~/.cargo/bin/` 里放个 `cargo-x` 就能跑 `cargo x`，顺手写了个最简版丢上去了。

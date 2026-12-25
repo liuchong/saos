@@ -2,6 +2,10 @@
 title: "一直还在维护的 awesome-roadmaps"
 date: "2026-12-02T10:30:00+08:00"
 description: "从 2019 年开始收拢的一份技术学习路线图清单，后来也顺手配了个 roadmaps.wiki 方便浏览"
+keywords:
+  - 学习路线图
+  - 开源项目
+  - 技术学习
 ---
 
 2019 年初建了个 [awesome-roadmaps](https://github.com/liuchong/awesome-roadmaps)，起因其实挺简单：每次想系统了解一门新语言或者某个工程方向，搜出来的教程总是零零碎碎的，不如把社区里整理得比较清晰的学习路线图集中收到一块儿，自己翻起来省事，别人需要也能直接看。

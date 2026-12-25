@@ -2,6 +2,11 @@
 title: "用一张 SVG 画完 GitHub 个人看板"
 date: "2026-12-02T11:00:00+08:00"
 description: "折腾 GitHub 主页统计卡片总对不齐，干脆用 Rust 写了个 github-personal-stats，把整个看板和本机 AI 编码统计画成一张 SVG"
+keywords:
+  - GitHub
+  - SVG
+  - Rust
+  - 数据可视化
 ---
 
 以前给 GitHub 主页 README 放统计信息，往往要从好几个第三方服务拼三四张卡片回来，再拿 HTML `<table>` 调高度、对齐和深浅色模式。稍微换个屏幕宽度就排歪了，更别提公共卡片服务动不动限流或者直接超时挂掉。

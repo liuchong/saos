@@ -2,6 +2,11 @@
 title: "HoverStare，一个会自己翻仓库的代码审查工具"
 date: "2026-12-02T12:00:00+08:00"
 description: "名字来自周星驰电影里的“凌空瞪”，Rust 单二进制实现的仓库感知型 AI Code Review 与对话开发代理"
+keywords:
+  - AI Code Review
+  - 代码审查
+  - Rust
+  - 对话开发
 ---
 
 [HoverStare](https://github.com/liuchong/hoverstare) 这个名字取自周星驰电影里的“凌空瞪”——想象一颗眼球悬在半空，直勾勾盯着你提交的代码看。

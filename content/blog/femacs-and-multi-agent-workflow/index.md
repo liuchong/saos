@@ -2,6 +2,12 @@
 title: "把 Codex、Antigravity 和 IM 连起来，我的多 Agent 工作方式"
 date: "2026-12-24T15:48:00+08:00"
 description: "借着相关项目迁入 femacs 组织，聊聊我为什么把已有的桌面客户端和 IM 连起来，以及如何围绕它们完成任务路由、交叉审查、任务转移与并行协作。"
+keywords:
+  - AI 编程
+  - 多 Agent 协作
+  - Codex
+  - Antigravity
+  - IM
 ---
 
 这两年，Agent 工具层出不穷。折腾过不少之后，日常写代码留下的主力还是几家头部厂商的客户端，比如 Codex 和 Antigravity，再配上 OpenCode 搭着 DeepSeek 等模型，DeepSeek Flash 响应快、效果也好，平时用着很趁手。

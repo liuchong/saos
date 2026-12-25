@@ -2,6 +2,11 @@
 title: "用 Rust 重新锻造 Emacs：Fe"
 date: "2026-12-02T14:30:00+08:00"
 description: "Fe 是铁，Rust 是铁锈。试着用 Rust 和原生前端重写 Emacs 核心，并先把零 C 依赖的 Lisp 运行时拆了出来"
+keywords:
+  - Emacs
+  - Rust
+  - Lisp
+  - 编辑器
 ---
 
 用过那么多编辑器，绕来绕去最后还是会回到 Emacs。但用得越久，GNU Emacs 的历史包袱也越明显：单线程遇到大文件或者密集补全就容易卡一下，C 内核和界面耦合得很深，很多地方想大改无从下手。

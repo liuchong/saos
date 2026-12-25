@@ -1,7 +1,11 @@
 ---
-title: rewrite blockchain tutorial in rust
+title: "用 Rust 重写区块链教程"
 date: "2019-03-06T12:44:30+08:00"
-description: "简单重写了个 Rust 版的 blockchain-tuorial，代码不是太严谨"
+description: "简单重写了一个 Rust 版的区块链教程，代码还不算严谨。"
+keywords:
+  - 区块链
+  - Rust
+  - 教程
 ---
 
 # 简单重写了个 Rust 版的 blockchain-tuorial

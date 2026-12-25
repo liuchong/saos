@@ -2,6 +2,11 @@
 title: "让本机几个 AI 编程会话互相协作的 coop"
 date: "2026-12-02T16:00:00+08:00"
 description: "不换工具也不迁工作区，直接在本机发现、探活并定向投递指令，让 Codex、Cursor、Claude Code 等独立会话互相配合"
+keywords:
+  - AI 编程会话
+  - 多 Agent 协作
+  - Codex
+  - Cursor
 ---
 
 现在写代码很少只开一个 AI 窗口了。经常是这边主会话正在改实现，旁边又开着 Codex、Cursor、Claude Code 或 OpenCode 查别的问题或者做代码复核。两边明明都在同一台电脑上，以前却得靠人站在中间来回复制结果、粘贴上下文，挺累的。

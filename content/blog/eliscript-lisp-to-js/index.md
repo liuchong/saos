@@ -2,6 +2,12 @@
 title: "Eliscript：把 Emacs Lisp 编译到现代 JavaScript"
 date: "2026-12-02T14:00:00+08:00"
 description: "保留 Emacs Lisp 的写法，编译出干净的标准 ES 模块，从 Emacs 种子起步一路完成了编译器自举"
+keywords:
+  - Eliscript
+  - Emacs Lisp
+  - JavaScript
+  - 编译器
+  - 自举
 ---
 
 平时编辑器一直在用 Emacs，写顺了 Emacs Lisp 之后，回头写前端或者 Node 工具链的时候，总觉得还是 S-expression 那套写法更顺手。但真要把 Elisp 搬到现代 JS 生态里用，又不想背一个臃肿的自定义运行时，最好编译出来就是干干净净的标准 ECMAScript 模块。

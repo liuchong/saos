@@ -2,6 +2,11 @@
 title: "用 Mac 摄像头隔空控鼠标：AirControl"
 date: "2026-12-02T13:00:00+08:00"
 description: "原生 macOS Vision 提取手势与眼部关键点，加上 Rust 共享核心，在纯本机内存里实现隔空移光标、点击、抓窗与视线辅助"
+keywords:
+  - macOS
+  - 手势识别
+  - 视线控制
+  - Rust
 ---
 
 有时候稍微往后靠在椅子上看长文档，或者手边刚好没碰触控板，就想着能不能直接对着 Mac 摄像头比划两下把页面划一划、点个链接。[AirControl](https://github.com/liuchong/AirControl) 就是按这个念头写出来的原生 macOS 应用。

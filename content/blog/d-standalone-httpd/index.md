@@ -2,6 +2,11 @@
 title: "折腾了很久的独立 HTTP 服务 d"
 date: "2026-12-02T09:00:00+08:00"
 description: "从 2017 年随手写的一个小 httpd 开始，慢慢长成纯 Rust 微内核架构的网络守护进程与本地文档服务"
+keywords:
+  - HTTP 服务
+  - Rust
+  - 微内核
+  - 本地服务
 ---
 
 [d](https://github.com/liuchong/d) 这个仓库建于 2017 年 10 月，当时的简介就只有一句 `D is a simple standalone httpd`。起初纯粹是为了本地起个静态目录或者顺手反代一下，用完就关，省得每次都要去配 Nginx。

@@ -2,6 +2,11 @@
 title: "给 AI 整理 Figma 数据的工具 fighorse"
 date: "2026-12-02T11:30:00+08:00"
 description: "用 Rust 写的 Figma CLI 与 MCP 服务，不替人直接生成代码，只把设计稿结构、Token 和切图整理干净交给 AI"
+keywords:
+  - Figma
+  - MCP
+  - AI 编程
+  - Rust
 ---
 
 让 AI 照着 Figma 设计稿还原页面时，卡住的地方往往不是写不出布局，而是输入给模型的数据太糟了。直接把 Figma 接口返回的完整原始 JSON 塞进上下文，Token 很快就不够用；只丢一张整页截图让它看图写代码，间距、圆角、色值又全靠猜，写完还得来回返工。

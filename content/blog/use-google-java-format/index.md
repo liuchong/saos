@@ -1,7 +1,11 @@
 ---
-title: 使用 google-java-format
+title: "使用 google-java-format 格式化 Java 代码"
 date: "2022-06-11"
-description: "使用 google-java-format 格式化 Java 代码"
+description: "介绍如何用 google-java-format 自动格式化 Java 代码，并配合编辑器或构建流程使用。"
+keywords:
+  - Java
+  - google-java-format
+  - 代码格式化
 ---
 
 [google-java-format](https://github.com/google/google-java-format)是一款优秀的 Java 源代码格式化工具，使用的是[Google Java Style](https://google.github.io/styleguide/javaguide.html)，下面让我们来看一下怎么配置。

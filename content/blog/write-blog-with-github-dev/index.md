@@ -1,7 +1,12 @@
 ---
 title: 用 github.dev 写博客
 date: "2021-08-26"
-description: "用 github.dev 配合 github actions 写博客，支持在在线编辑，自动发布"
+description: "用 github.dev 配合 GitHub Actions 写博客，支持在线编辑和自动发布。"
+keywords:
+  - github.dev
+  - GitHub Actions
+  - 博客
+  - 在线编辑
 ---
 
 上回说到可以 [用 gatsby 和 github workflow 写博客，支持在在线编辑，自动发布](https://github.com/liuchong/myblog/blob/master/content/blog/write-and-publish-blog-with-gatsby-and-github-workflow/index.md)，最近出了个 github.dev，这么一来写博客就更方便了。

@@ -1,7 +1,12 @@
 ---
-title: 用 gatsby 和 github workflow 写博客
+title: "用 Gatsby 和 GitHub Actions 写博客"
 date: "2020-12-17"
-description: "用 gatsby 和 github workflow 写博客，支持在在线编辑，自动发布"
+description: "用 Gatsby 和 GitHub Actions 写博客，支持在线编辑和自动发布。"
+keywords:
+  - Gatsby
+  - GitHub Actions
+  - 博客
+  - 自动发布
 ---
 
 这里是本[博客](/)的[仓库](https://github.com/liuchong/myblog)。

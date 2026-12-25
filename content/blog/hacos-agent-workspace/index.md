@@ -2,6 +2,11 @@
 title: "把这些都串起来的 Hacos"
 date: "2026-12-02T16:30:00+08:00"
 description: "用 Rust 2024 守护进程配 Eliscript 跨端界面，把多引擎协作、双轨飞书工作台、跨机 Control Mesh 和 PR 自动审查收进一套底座里"
+keywords:
+  - AI Agent 工作台
+  - 控制平面
+  - Rust
+  - Eliscript
 ---
 
 一路写下来，前面已经攒了一堆各自管一摊的独立工具：编译到 JS 的 [Eliscript](https://github.com/liuchong/eliscript)、接飞书和 Slack 的 [DJ](https://github.com/liuchong/dj)、读仓库审代码的 [HoverStare](https://github.com/liuchong/hoverstare)、还有把本机会话串起来的 [coop](https://github.com/liuchong/coop)。用到后面自然就会想，干脆把人类与多引擎 Agent 协同办公的界面、本地状态守护进程、IM 通道、跨机同步和云端审查合到一套统一的架构里，于是就有了最新的 [Hacos](https://github.com/liuchong/Hacos)（Harmonic Agent Concord Operating System）。
