@@ -34,6 +34,9 @@
 
   ;; ------------------------------------------------------------------- seo
 
+  (defun head-meta (key props) (h-keyed "meta" props key))
+  (defun head-link (key props) (h-keyed "link" props key))
+
   (defun Seo (props)
     (let* ((site (get props :site))
            (page (get props :page))
@@ -76,127 +79,149 @@
                         nil))
            (structured (structured-data site page title description))
            (nodes (js-array)))
-      (js-call nodes :push (h "title" nil full-title))
+      (js-call nodes :push (h-keyed "title" nil "title" full-title))
       (when (truthy? description)
         (js-call nodes
                  :push
-                 (h "meta" (js-object :name "description" :content description))))
+                 (head-meta "description"
+                            (js-object :name "description" :content description))))
       (when (truthy? keyword-text)
         (js-call nodes
                  :push
-                 (h "meta" (js-object :name "keywords" :content keyword-text))))
+                 (head-meta "keywords"
+                            (js-object :name "keywords" :content keyword-text))))
       (when (and (truthy? author-name) (> (get author-name :length) 0))
         (js-call nodes
                  :push
-                 (h "meta" (js-object :name "author" :content author-name))))
+                 (head-meta "author"
+                            (js-object :name "author" :content author-name))))
       (js-call nodes
                :push
-               (h "meta" (js-object :name "robots" :content robots)))
+               (head-meta "robots" (js-object :name "robots" :content robots)))
       (when (truthy? canonical)
         (js-call nodes
                  :push
-                 (h "link" (js-object :rel "canonical" :href canonical))))
+                 (head-link "canonical" (js-object :rel "canonical" :href canonical))))
       (when rss-enabled
         (js-call nodes
                  :push
-                 (h "link"
-                    (js-object
-                      :rel "alternate"
-                      :type "application/rss+xml"
-                      :title rss-title
-                      :href (with-base-path "/rss.xml" base-path)))))
+                 (head-link
+                   "rss"
+                   (js-object
+                     :rel "alternate"
+                     :type "application/rss+xml"
+                     :title rss-title
+                     :href (with-base-path "/rss.xml" base-path)))))
       (when manifest-enabled
         (js-call nodes
                  :push
-                 (h "link"
-                    (js-object
-                      :rel "manifest"
-                      :href (with-base-path "/manifest.webmanifest" base-path)))))
+                 (head-link
+                   "manifest"
+                   (js-object
+                     :rel "manifest"
+                     :href (with-base-path "/manifest.webmanifest" base-path)))))
       (when (truthy? site)
         (when (truthy? (get site :title))
           (js-call nodes
                    :push
-                   (h "meta"
-                      (js-object :property "og:site_name" :content (get site :title)))))
+                   (head-meta
+                     "og-site-name"
+                     (js-object :property "og:site_name" :content (get site :title)))))
         (js-call nodes
                  :push
-                 (h "meta"
-                    (js-object
-                      :property "og:title"
-                      :content (if (truthy? title) title (get site :title)))))
+                 (head-meta
+                   "og-title"
+                   (js-object
+                     :property "og:title"
+                     :content (if (truthy? title) title (get site :title)))))
         (when (truthy? description)
           (js-call nodes
                    :push
-                   (h "meta" (js-object :property "og:description" :content description))))
+                   (head-meta
+                     "og-description"
+                     (js-object :property "og:description" :content description))))
         (js-call nodes
                  :push
-                 (h "meta"
-                    (js-object
-                      :property "og:type"
-                      :content (if (= (get page :type) "post") "article" "website"))))
+                 (head-meta
+                   "og-type"
+                   (js-object
+                     :property "og:type"
+                     :content (if (= (get page :type) "post") "article" "website"))))
         (js-call nodes
                  :push
-                 (h "meta" (js-object :property "og:locale" :content locale)))
+                 (head-meta "og-locale" (js-object :property "og:locale" :content locale)))
         (when (truthy? canonical)
           (js-call nodes
                    :push
-                   (h "meta" (js-object :property "og:url" :content canonical))))
+                   (head-meta "og-url" (js-object :property "og:url" :content canonical))))
         (when (truthy? image-url)
           (js-call nodes
                    :push
-                   (h "meta" (js-object :property "og:image" :content image-url))))
+                   (head-meta "og-image" (js-object :property "og:image" :content image-url))))
         (when (and (truthy? image-url) (truthy? image-alt))
           (js-call nodes
                    :push
-                   (h "meta"
-                      (js-object :property "og:image:alt" :content image-alt))))
+                   (head-meta
+                     "og-image-alt"
+                     (js-object :property "og:image:alt" :content image-alt))))
         (when (= (get page :type) "post")
           (when (truthy? (get post :dateISO))
             (js-call nodes
                      :push
-                     (h "meta"
-                        (js-object
-                          :property "article:published_time"
-                          :content (get post :dateISO)))))
+                     (head-meta
+                       "article-published-time"
+                       (js-object
+                         :property "article:published_time"
+                         :content (get post :dateISO)))))
           (let ((modified (if (truthy? post)
                               (or-value (get post :updatedISO) (get post :dateISO))
                             nil)))
             (when (truthy? modified)
               (js-call nodes
                        :push
-                       (h "meta"
-                          (js-object
-                            :property "article:modified_time"
-                            :content modified)))))))
+                       (head-meta
+                         "article-modified-time"
+                         (js-object
+                           :property "article:modified_time"
+                           :content modified)))))))
       (when (truthy? site)
         (js-call nodes
                  :push
-                 (h "meta"
-                    (js-object
-                      :name "twitter:card"
-                      :content (if (truthy? image-url) "summary_large_image" "summary"))))
+                 (head-meta
+                   "twitter-card"
+                   (js-object
+                     :name "twitter:card"
+                     :content (if (truthy? image-url) "summary_large_image" "summary"))))
         (js-call nodes
                  :push
-                 (h "meta"
-                    (js-object
-                      :name "twitter:title"
-                      :content (if (truthy? title) title (get site :title)))))
+                 (head-meta
+                   "twitter-title"
+                   (js-object
+                     :name "twitter:title"
+                     :content (if (truthy? title) title (get site :title)))))
         (when (truthy? description)
           (js-call nodes
                    :push
-                   (h "meta"
-                      (js-object :name "twitter:description" :content description))))
+                   (head-meta
+                     "twitter-description"
+                     (js-object :name "twitter:description" :content description))))
         (when (truthy? image-url)
           (js-call nodes
                    :push
-                   (h "meta" (js-object :name "twitter:image" :content image-url))))
+                   (head-meta
+                     "twitter-image"
+                     (js-object :name "twitter:image" :content image-url))))
         (when (and (truthy? twitter) (> (get twitter :length) 0))
           (js-call nodes
                    :push
-                   (h "meta" (js-object :name "twitter:site" :content twitter)))
+                   (head-meta
+                     "twitter-site"
+                     (js-object :name "twitter:site" :content twitter)))
           (js-call nodes
                    :push
-                   (h "meta" (js-object :name "twitter:creator" :content twitter)))))
+                   (head-meta
+                     "twitter-creator"
+                     (js-object :name "twitter:creator" :content twitter)))))
       (when (truthy? verification)
         (let ((fields (js-array
                         (js-array "google" "google-site-verification")
@@ -210,20 +235,24 @@
               (when (and (truthy? value) (> (get value :length) 0))
                 (js-call nodes
                          :push
-                         (h "meta"
-                            (js-object :name (js-nth 1 pair) :content value)))))
+                         (head-meta
+                           (str "verification-" (js-nth 0 pair))
+                           (js-object :name (js-nth 1 pair) :content value)))))
             (setq index (1+ index)))))
       (when (truthy? structured)
         (js-call nodes
                  :push
-                 (h "script"
-                    (js-object
-                      :type "application/ld+json"
-                      :dangerouslySetInnerHTML
-                      (js-object :__html (json-for-script structured))))))
+                 (h-keyed "script"
+                          (js-object
+                            :type "application/ld+json"
+                            :dangerouslySetInnerHTML
+                            (js-object :__html (json-for-script structured)))
+                          "structured-data")))
       ;; The caller's head content belongs after the defaults.
       (when (truthy? (get props :children))
-        (js-call nodes :push (get props :children)))
+        (js-call nodes
+                 :push
+                 (fragment-keyed "head-extra" (get props :children))))
       (fragment nodes)))
 
   ;; ------------------------------------------------------------------- bio
