@@ -1215,3 +1215,6 @@ ol > li:last-child .post-list-item {
     list-style-position: inside;
   }
 }
+
+.site-logo { vertical-align: middle; margin-right: .55em; object-fit: contain; }
+.site-links { display: flex; gap: .5em 1.3em; flex-wrap: wrap; margin-block: 1.25rem; font-family: var(--font-heading); }

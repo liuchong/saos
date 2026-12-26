@@ -30,11 +30,13 @@
              (html (readFileSync "engine/studio/index.html" "utf8")))
         (writeFileSync (output "assets/client.js") (get chunk :code))
         (writeFileSync (output "assets/index.html")
-          (js-call (js-call (js-call html :replace "<body>" "<body data-android>") :replace
+          (js-call (js-call (js-call html :replace "<body>" (lambda ()
+            (str "<body data-android data-home=\"" (js-call (get site :href) :replaceAll "&" "&amp;") "\">"))) :replace
              "<link rel=\"manifest\" href=\"/app.webmanifest\">" "") :replace
              "<button id=\"export\"" "<button hidden id=\"export\"")))
       (copyFileSync "engine/studio/icon.svg" (output "assets/icon.svg"))
-      (copyFileSync "engine/studio/studio.css" (output "assets/studio.css"))
+      (writeFileSync (output "assets/studio.css")
+        (str (readFileSync "engine/site/styles/themes.css" "utf8") "\n" (readFileSync "engine/studio/studio.css" "utf8")))
       (writeFileSync (output "Blog.java")
         (str "package app.bio.writer; final class Blog { static final String URL = "
              (js-call (js* "JSON") :stringify (get site :href)) "; }"))

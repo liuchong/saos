@@ -15,12 +15,16 @@ public final class MainActivity extends Activity {
     private static final String EDITOR = "http://127.0.0.1:45863/";
     private WebView editor, reader;
     private Button write, browse, connection;
+    private LinearLayout nav, root;
+    private WebMessagePort editorPalette, readerPalette;
+    private String editorColors, readerColors;
+    private int active = Color.rgb(0,91,153), quiet = Color.DKGRAY;
     private volatile boolean connected;
     private ValueCallback<Uri[]> photo;
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
-        LinearLayout root = new LinearLayout(this);
+        root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(Color.WHITE);
         root.setOnApplyWindowInsetsListener((view, insets) -> {
@@ -35,11 +39,13 @@ public final class MainActivity extends Activity {
             View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
         editor = surface(root);
         reader = surface(root);
-        LinearLayout nav = new LinearLayout(this);
+        nav = new LinearLayout(this);
         nav.setBackgroundColor(Color.rgb(245,247,250));
         root.addView(nav, -1, -2);
-        write = tab(nav, "写作", v -> show(false));
         browse = tab(nav, "浏览", v -> show(true));
+        tab(nav, "文章", v -> command("library"));
+        write = tab(nav, "写作", v -> command("write"));
+        tab(nav, "管理", v -> command("manage"));
         connection = tab(nav, "连接发布", v -> {
             if (connected) setConnection(false);
             else new AlertDialog.Builder(this).setTitle("连接本机发布服务")
@@ -49,6 +55,9 @@ public final class MainActivity extends Activity {
         });
         setContentView(root);
         reader.setWebViewClient(new WebViewClient() {
+            @Override public void onPageFinished(WebView view, String url) {
+                palette(view, Blog.URL);
+            }
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 Uri link = request.getUrl();
                 if (!request.isForMainFrame()) return false;
@@ -72,12 +81,20 @@ public final class MainActivity extends Activity {
             }
         });
         editor.setWebViewClient(new WebViewClient() {
+            @Override public void onPageFinished(WebView view, String url) {
+                palette(view, EDITOR);
+            }
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 Uri link = request.getUrl();
                 if (request.isForMainFrame() && "https".equals(link.getScheme()) &&
                         "github.com".equals(link.getHost())) {
                     try { startActivity(new Intent(Intent.ACTION_VIEW, link)); }
                     catch (ActivityNotFoundException ignored) { }
+                }
+                if (request.isForMainFrame() && "https".equals(link.getScheme()) &&
+                    Objects.equals(link.getAuthority(), Uri.parse(Blog.URL).getAuthority())) {
+                    reader.loadUrl(link.toString());
+                    show(true);
                 }
                 return !"about".equals(link.getScheme());
             }
@@ -122,6 +139,9 @@ public final class MainActivity extends Activity {
     private Button tab(LinearLayout nav, String label, View.OnClickListener handler) {
         Button action = new Button(this);
         action.setText(label);
+        action.setTextSize(13);
+        action.setPadding(0, 0, 0, 0);
+        action.setSingleLine(true);
         action.setOnClickListener(handler);
         action.setBackgroundColor(Color.TRANSPARENT);
         nav.addView(action, new LinearLayout.LayoutParams(0, -2, 1));
@@ -135,11 +155,55 @@ public final class MainActivity extends Activity {
         show(false);
     }
 
+    private void command(String name) {
+        show(false);
+        editor.postWebMessage(new WebMessage(name), Uri.parse(EDITOR));
+    }
+
+    private void palette(WebView view, String origin) {
+        boolean publicPage = view == reader;
+        WebMessagePort previous = publicPage ? readerPalette : editorPalette;
+        if (previous != null) previous.close();
+        WebMessagePort[] ports = view.createWebMessageChannel();
+        if (publicPage) readerPalette = ports[0];
+        else editorPalette = ports[0];
+        ports[0].setWebMessageCallback(new WebMessagePort.WebMessageCallback() {
+            @Override public void onMessage(WebMessagePort port, WebMessage message) {
+                String data = message.getData();
+                if (data == null || !data.matches("[a-z]{1,24}(,#[0-9a-fA-F]{6}){3}")) return;
+                if (publicPage) {
+                    if (port != readerPalette) return;
+                    readerColors = data;
+                    editor.postWebMessage(new WebMessage("theme:" + data.split(",")[0]), Uri.parse(EDITOR));
+                } else {
+                    if (port != editorPalette) return;
+                    editorColors = data;
+                }
+                if (view.getVisibility() == View.VISIBLE) applyPalette(data);
+            }
+        });
+        view.postWebMessage(new WebMessage("bio-palette", new WebMessagePort[]{ports[1]}), Uri.parse(origin));
+    }
+
+    private void applyPalette(String data) {
+        if (data != null) {
+            String[] parts = data.split(",");
+            int background = Color.parseColor(parts[1]);
+            active = Color.parseColor(parts[2]);
+            quiet = Color.parseColor(parts[3]);
+            nav.setBackgroundColor(background);
+            root.setBackgroundColor(background);
+            getWindow().getDecorView().setSystemUiVisibility(Color.luminance(background) > 0.45 ?
+                View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR : 0);
+        }
+        for (int i = 0; i < nav.getChildCount(); i++) ((Button)nav.getChildAt(i)).setTextColor(quiet);
+        (reader.getVisibility() == View.VISIBLE ? browse : write).setTextColor(active);
+    }
+
     private void show(boolean reading) {
         editor.setVisibility(reading ? View.GONE : View.VISIBLE);
         reader.setVisibility(reading ? View.VISIBLE : View.GONE);
-        write.setTextColor(reading ? Color.DKGRAY : Color.rgb(0, 96, 188));
-        browse.setTextColor(reading ? Color.rgb(0, 96, 188) : Color.DKGRAY);
+        applyPalette(reading ? readerColors : editorColors);
         if (reading && reader.getUrl() == null) reader.loadUrl(Blog.URL);
     }
 
@@ -159,6 +223,8 @@ public final class MainActivity extends Activity {
     }
 
     @Override protected void onDestroy() {
+        if (editorPalette != null) editorPalette.close();
+        if (readerPalette != null) readerPalette.close();
         editor.destroy();
         reader.destroy();
         super.onDestroy();

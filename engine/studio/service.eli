@@ -1,13 +1,13 @@
 (module bio.studio.service
   (import "node:http" createServer)
-  (import "node:crypto" randomBytes)
+  (import "node:crypto" randomBytes createHash)
   (import "node:fs" readFileSync)
   (import "node:path" :as Path)
   (import "node:stream/consumers" json)
   (import "vite" build)
   (import "../support/text.eli" escape-html)
   (import "../support/host.eli" truthy? or-value)
-  (import "./github.eli" github tree open-article publish sync-draft status history settings)
+  (import "./github.eli" github tree open-article publish sync-draft status history settings pages deployments)
 
   (defconst env (js* "process.env"))
   (defconst repo (get env :BIO_REPOSITORY))
@@ -77,8 +77,13 @@
                                                :login remote :drafts (and (truthy? token) (truthy? drafts))))
               ((and remote (not token)) (funcall die "请先登录"))
               ((not (and token repo)) (funcall die "未连接仓库"))
-              ((= path "/api/tree") (await (tree token repo branch)))
+              ((= path "/api/tree")
+                (let ((snapshot (await (tree token repo branch))))
+                  (js-object :head (get snapshot :head) :paths (get snapshot :paths)
+                             :repo repo :branch branch)))
               ((= path "/api/open") (await (open-article token repo input)))
+              ((= path "/api/pages") (await (pages token repo input)))
+              ((= path "/api/deployments") (await (deployments token repo branch (or (get env :BIO_WORKFLOW) "publish.yml"))))
               ((= path "/api/settings") (await (settings token repo branch input)))
               ((= path "/api/history") (await (history token repo branch (get input :path))))
               ((= path "/api/publish") (await (publish token repo branch input)))
@@ -138,12 +143,18 @@
                        (js-array "/app.webmanifest" "app.webmanifest" "application/manifest+json"))
        :forEach (lambda (item) (js-call assets :set (js-nth 0 item)
           (js-array (js-nth 2 item) (readFileSync (Path/join "engine/studio" (js-nth 1 item)) "utf8")))))
+    (js-call assets :set "/studio.css" (js-array "text/css"
+      (str (readFileSync "engine/site/styles/themes.css" "utf8") "\n" (js-nth 1 (js-call assets :get "/studio.css")))))
     (when site
       (let ((home (js-call assets :get "/")))
         (put home 1 (js-call (js-nth 1 home) :replaceAll "id=\"reader\""
           (lambda () (str "id=\"reader\" data-site=\"" (escape-html (get site :href)) "\""))))))
     (await (bundle "client"))
     (await (bundle "worker"))
+    ;; Refresh the offline cache even when only HTML, skin or editor assets changed.
+    (let ((hash (createHash "sha256")) (worker (js-call assets :get "/worker.js")))
+      (js-call assets :forEach (lambda (asset) (js-call hash :update (js-nth 1 asset))))
+      (put worker 1 (str (js-nth 1 worker) "\n// bio-shell " (js-call hash :digest "hex") "\n")))
     (js-call (createServer
       (lambda (req res)
         (js-call (handle req res) :catch

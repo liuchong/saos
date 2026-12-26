@@ -80,6 +80,9 @@
            (structured (structured-data site page title description))
            (nodes (js-array)))
       (js-call nodes :push (h-keyed "title" nil "title" full-title))
+      (when (and site (truthy? (get site :favicon)))
+        (js-call nodes :push (h-keyed "link" (js-object :rel "icon"
+          :href (with-base-path (get site :favicon) base-path)) "favicon")))
       (when (truthy? description)
         (js-call nodes
                  :push
@@ -1107,10 +1110,19 @@
                                        (funcall set-sidebar-hidden false))
                                      delay)))))))
              (home-url (with-base-path "/" (get site :basePath)))
+             (logo (when (get site :logo)
+                     (h "img" (js-object :className "site-logo" :alt "" :width 36 :height 36
+                       :src (with-base-path (get site :logo) (get site :basePath))))))
+             (link-group (lambda (items label)
+               (when (and items (> (get items :length) 0))
+                 (h "nav" (js-object :className "site-links" :aria-label label)
+                   (js-call items :map (lambda (item index)
+                     (h-keyed "a" (js-object :href (with-base-path (get item :href) (get site :basePath)))
+                       (str label index) (get item :label))))))))
              (header (if is-root
                          (h "h1" (js-object :className "main-heading")
-                            (h "a" (js-object :href home-url) title))
-                       (h "a" (js-object :className "header-link-home" :href home-url) title)))
+                            (h "a" (js-object :href home-url) logo title))
+                       (h "a" (js-object :className "header-link-home" :href home-url) logo title)))
              (links (footer-links site))
              (credits (js-array))
              (credit-index 0))
@@ -1205,7 +1217,9 @@
              wrapper-props
              edge-handle-node
              header-node
+             (funcall link-group (get site :menu) "导航")
              body-node
+             (funcall link-group (get site :friends) "友情链接")
              footer-node)))))
 
   ;; -------------------------------------------------------------- comments

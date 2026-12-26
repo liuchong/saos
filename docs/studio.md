@@ -15,7 +15,7 @@ does not host the publishing server. Publication requires that connection.
 
 ## Optional Pages writing link
 
-In **站点设置**, enter the HTTPS authoring site and enable **在公开首页显示「写作」入口**.
+In **管理 → 写作入口**, enter the HTTPS authoring site and enable **在公开首页显示「写作」入口**.
 The next build displays **写作** on the home page. You can also put the following
 settings in the content repository's `bio.settings.json`.
 
@@ -85,7 +85,7 @@ history and attachments in a public repository remain public.
    remote head blocks overwrites. Never expose this repository as a site.
    Keep the complete sync payload below 12 MB including encoded attachments.
 
-Use **发布** to review the repository, branch, paths and text. Confirmation
+Use **发布文章** or **更新文章** to review the repository, branch, paths and text. Confirmation
 writes the article and new images together using the observed branch head.
 A conflict leaves the draft intact. Refresh, open the current repository copy
 and reconcile edits before publishing. The history button loads an earlier
@@ -94,10 +94,44 @@ bio follows a push workflow for that SHA and reports the site live only if
 the workflow and its job named `deploy` succeed. Use the run link for logs and
 retries. Branch protection remains in effect. bio does not create PRs.
 
-**站点设置** commits a small `bio.settings.json` file in the content root.
-Nonempty title, description, author name, summary and built-in theme override
-those fields for the build. Blank fields inherit the site's normal configuration.
-Custom configuration code stays in the repository. No plugin is required.
+The status strip shows the article's origin, mode and local changes. Repository
+articles open for reading. Choose **编辑** to make changes. **预览** opens a
+local preview, side by side with the editor on larger screens. A receipt follows
+the submitted revision. When deployment succeeds, an unchanged article opens
+in reading mode. **查看线上文章** uses the configured public URL and the post
+slug. **重新查询** checks the same commit without creating another one.
+A receipt records the last verified deployment, not a live availability check.
+Older copies need one connection to compare with the repository.
+
+## Manage the site
+
+**管理 → 本机皮肤** changes only the current device. The default follows the
+last known built-in theme from the site or settings. The public reader can
+share its preset name with the editor after the public site has been rebuilt.
+The preview uses the same palette. Custom site scripts and CSS stay outside
+the editor.
+
+**提交站点设置** writes overrides in `bio.settings.json`. Blank fields inherit
+the normal configuration. The controls include author, title, description,
+theme, writing link, avatar, logo, favicon, navigation, friend links, search
+metadata, Giscus, site origin and base path. For image paths use HTTPS or
+site-relative paths. Uploads go to `static/images`. Keep the entire submission
+under 12 MB including base64. Site origin and base path affect generated URLs.
+Update `BIO_SITE_URL` when moving the reader to a new address.
+
+**插件** edits `bio.plugins.json` in the same commit. Choose the bundled
+`stats` with a public report file or a reviewed `plugins/<name>.mjs` from
+the content repository. Disabled entries are skipped before loading modules.
+Uninstalling removes the manifest entry and leaves source files intact.
+Never store secrets in options.
+
+**GitHub Pages** loads the latest 15 branch runs and the current binding.
+Changing the domain, HTTPS enforcement or switching to Actions requires
+a separate confirmation and applies immediately. Verify DNS and certificate
+readiness first. Clearing the domain removes the binding. Grant the required
+[Pages permissions](https://docs.github.com/en/rest/pages/pages#update-information-about-a-github-pages-site)
+only if administering Pages through bio. Ordinary publication needs no extra
+administrative access.
 
 Run `npm run test:integration` on a machine with a local Playwright Chromium
 installation and an available loopback port 4317. The suite uses synthetic GitHub

@@ -18,9 +18,12 @@ npm run android
 adb -d install -r dist/android/bio.apk
 ```
 
-The Java activity uses the system WebView and no JavaScript bridge. The app
+The Java activity uses the system WebView without exposing native objects. The app
 is debuggable and intended for the author's trusted device. Do not distribute
 the debug APK. **写作** opens local drafts. **浏览** loads the public site.
+**文章** opens the library and **管理** opens settings. A message port carries
+the current preset and three colors for the navigation bar. Local appearance
+works offline. Repository and Pages changes require a connection.
 Use the browser app for Markdown downloads.
 
 ## Publish over USB

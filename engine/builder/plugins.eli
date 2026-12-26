@@ -27,6 +27,7 @@
         (let ((entries (js-call (js* "JSON") :parse (readFileSync file "utf8")))
               (index 0))
           (unless (array? entries) (funcall fail "Expected a plugin array"))
+          (setq entries (js-call entries :filter (lambda (entry) (not (= (get entry :enabled) false)))))
           (while (< index (get entries :length))
             (let* ((entry (js-nth index entries))
                    (name (get entry :module))

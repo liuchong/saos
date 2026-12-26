@@ -15,6 +15,7 @@
   (import "../support/host.eli" truthy?)
   (import "../ui/element.eli" h)
   (import "./app.eli" App resolve-page)
+  (import "./theme-channel.eli" share-theme)
 
   (defconst window-value (js* "window"))
   (defconst document-value (js* "document"))
@@ -48,6 +49,7 @@
               (hydrateRoot node (h App (js-object :page page)))
             (js-call (createRoot node) :render (h App (js-object :page page))))))))
 
+  (share-theme)
   (js-call (render)
            :catch
            (lambda (error)
