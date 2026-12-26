@@ -50,6 +50,8 @@ a project URL such as `https://github.com/demo/forest/pull/284` is included
 automatically. Evidence kinds are `mergedPR`, `review` and `issue`.
 An incomplete report shows a warning. Unrecognized fields and nonpublic rows
 fail the build. No token, API call, remote checkout or private data is required.
+The profile home page also shows the three public projects with the most
+merged pull requests, including stars and commit counts.
 
 ## Supply your own page
 
@@ -66,6 +68,8 @@ Install a trusted ECMAScript module in the content repository, for example
 - Return `{ slug, title, html }`. Supply a complete HTML document and a single
   lowercase slug beginning with a letter, containing letters, digits or hyphens.
   Duplicate pages and output file collisions fail the build.
+- Optional `highlights` is an array of nonempty text lines for the profile home
+  page below the plugin link. They are rendered as text.
 
 See [the standalone example](../engine/integration_test/example.eli) for a
 page written in Eliscript. The integration suite loads its compiled module as a

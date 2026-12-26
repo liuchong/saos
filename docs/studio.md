@@ -11,8 +11,25 @@ Include the site path if necessary. Credentials, query strings and fragments
 are rejected. Choose **浏览** to read the deployed site, then **写作** to
 return to the same draft. If embedding is blocked, choose **在浏览器打开**.
 Without this setting the reader is hidden. Installing bio on the home screen
-does not host the publishing server. Keep the configured server reachable for
-preview and publication.
+does not host the publishing server. Publication requires that connection.
+
+## Optional Pages writing link
+
+In **站点设置**, enter the HTTPS authoring site and enable **在公开首页显示「写作」入口**.
+The next build displays **写作** on the home page. You can also put the following
+settings in the content repository's `bio.settings.json`.
+
+```json
+{
+  "writingEnabled": true,
+  "writingUrl": "https://write.example.org/"
+}
+```
+
+Leave the switch off to hide the link. This does not grant or revoke access.
+The URL is public. Never include credentials. GitHub Pages hosts the public
+blog. The authoring service needs a separate HTTPS origin and the GitHub App
+configuration below. Keep its address bookmarked even if the link is hidden.
 
 ## Write and preview
 
@@ -22,7 +39,7 @@ Markdown and pending images are saved in IndexedDB in this browser. Use
 export button saves Markdown. Images remain in the draft until published.
 On narrow screens open **文章** to reach drafts, and **预览** to switch views.
 The installable app caches the editor shell. Writing can continue offline after
-first load. The Markdown preview, publishing and sync require the server.
+first load. Markdown preview works locally. Publishing and sync require the server.
 
 Previews use the blog Markdown renderer inside a script-disabled sandbox.
 They do not run repository configuration, MDX components or remote resources.

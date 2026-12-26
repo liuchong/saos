@@ -5,11 +5,13 @@
     "action/main.eli",
     "site/entry-client.eli",
     "tools/package.eli",
+    "tools/android.eli",
     "plugins/stats.eli",
     "studio/server.eli",
     "studio/client.eli",
     "studio/worker.eli",
     "integration_test/example.eli",
+    "integration_test/android.eli",
     "integration_test/studio.eli",
     "integration_test/independence.eli"
   ],

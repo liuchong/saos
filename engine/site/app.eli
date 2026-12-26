@@ -118,13 +118,19 @@
               not-found))))))
 
   (defun plugin-nav (site)
-    (when (array? (get site :pluginLinks))
+    (when (or (get site :writingUrl) (array? (get site :pluginLinks)))
       (h "nav" (js-object :aria-label "Pages")
-        (js-call (get site :pluginLinks) :map
+        (when (get site :writingUrl)
+          (h "a" (js-object :href (get site :writingUrl) :data-writing "true" :rel "noreferrer"
+                            :style (js-object :marginRight "1rem")) "写作"))
+        (js-call (or (get site :pluginLinks) (js-array)) :map
           (lambda (link)
-            (h-keyed Link (js-object :to (get link :path) :basePath (get site :basePath)
-                                     :style (js-object :marginRight "1rem"))
-                     (get link :path) (get link :title)))))))
+            (h-keyed "section" (js-object :style (js-object :marginBlock "1rem")) (get link :path)
+              (h Link (js-object :to (get link :path) :basePath (get site :basePath)) (get link :title))
+              (when (get link :highlights)
+                (js-call (get link :highlights) :map
+                  (lambda (line i)
+                    (h-keyed "div" (js-object :style (js-object :fontSize ".9em" :marginBlock ".35rem")) i line))))))))))
 
   (defun BlogIndex (props)
     (let* ((page (get props :page))

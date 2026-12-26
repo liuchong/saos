@@ -100,6 +100,11 @@
       (js-object
         :slug (or (get options :slug) "contributions")
         :title "开源贡献"
+        :highlights (js-call
+          (js-call (js-call (js-call rows :slice) :sort
+            (lambda (a b) (- (get b :mergedPrs) (get a :mergedPrs)))) :slice 0 3)
+          :map (lambda (row) (str (get row :name) "　★ " (get row :stars)
+                  "　" (get row :mergedPrs) " 个合并 PR　" (get row :commits) " 次提交")))
         :html (str "<!doctype html><html lang='zh-CN'><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>开源贡献</title><style>"
                    (js-call rules :join "") "</style><body><a href='" (escape-html (get context :basePath)) "'>← 首页</a><h1>"
                    (get report :account) " / " (get report :year) "</h1>"

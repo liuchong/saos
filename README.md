@@ -17,6 +17,7 @@ Run `npm run studio` after installing dependencies for a responsive editor, loca
 Markdown preview and optional GitHub publishing. See [bio](docs/studio.md) for
 desktop and mobile setup. [Build plugins](docs/plugins.md) add optional pages,
 including an interactive contribution report. Both features are opt-in.
+The [Android app](docs/android.md) packages the editor and preview for offline use.
 
 ## Use It
 

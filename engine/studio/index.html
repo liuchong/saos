@@ -53,6 +53,8 @@
 <label>站点标题<input id="site-title" maxlength="500"></label><label>描述<input id="site-description" maxlength="500"></label>
 <label>作者<input id="site-name" maxlength="500"></label><label>简介<input id="site-summary" maxlength="500"></label>
 <label>主题 <select id="site-theme"><option value="">跟随配置</option></select></label>
+<label><input type="checkbox" style="width:auto" id="writingEnabled"> 在公开首页显示「写作」入口</label>
+<label>后台地址（仅 HTTPS，地址会公开）<input type="url" id="site-writingUrl" maxlength="500" placeholder="https://write.example.org/"></label>
 <form method="dialog"><button>取消</button><button value="yes" class="primary">提交设置</button></form></dialog>
 <dialog id="confirm"><h2>发布到站点</h2><p id="check"></p>
 <p>提交后，正文和附件可能立即公开。请核对仓库、路径和内容。</p>
