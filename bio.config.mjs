@@ -35,7 +35,7 @@ export default {
   },
   comments: {
     provider: "giscus",
-    repo: "liuchong/saos",
+    repo: "liuchong/bio",
     repoId: "MDEwOlJlcG9zaXRvcnk4MzEyNjIyMA==",
     category: "Giscus comments",
     categoryId: "DIC_kwDOBPRnzM4CgszK",
@@ -47,7 +47,7 @@ export default {
     language: "zh-CN",
   },
   footer: {
-    links: [{ label: "SAOS", href: "https://github.com/liuchong/saos" }],
+    links: [{ label: "bio", href: "https://github.com/liuchong/bio" }],
   },
   rss: {
     title: "黑貓博客 RSS Feed",

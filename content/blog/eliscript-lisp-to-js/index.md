@@ -22,6 +22,6 @@ bun install --frozen-lockfile
 bun run dist/basic.mjs
 ```
 
-你现在看到的这个博客，底层构建器 [SAOS](https://github.com/liuchong/saos) 以前是 Gatsby，后来换过纯 JS 的 React/Vite，最后整套引擎——从 Markdown/MDX 管线、页面组件到前端那层很轻的响应式 store——都已经用 Eliscript 重写了一遍，跑得挺稳。
+你现在看到的这个博客，底层构建器 [bio](https://github.com/liuchong/bio) 以前是 Gatsby，后来换过纯 JS 的 React/Vite，最后整套引擎——从 Markdown/MDX 管线、页面组件到前端那层很轻的响应式 store——都已经用 Eliscript 重写了一遍，跑得挺稳。
 
 语言参考、API 文档和在线试写的 Playground 都挂在 [eliscript.com](https://eliscript.com/) 上，对 Lisp 风格感兴趣的话可以直接在网页里敲两行看看编译出来的 JS 长什么样。

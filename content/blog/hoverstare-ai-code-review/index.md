@@ -23,4 +23,4 @@ HoverStare 用 Rust 编译成一个单独的静态二进制，不把 diff 一股
 
 除了审代码，它也能在 Issue 和 PR 讨论区里直接干活——聊清方案后敲一句 `@hoverstare go` 就能拉分支开 PR，继续排队追改、做 GPG 签名提交，最后 `@hoverstare merge` 合进去。安全边界也没含糊：配置写错了立刻报错失败，而模型超时或网络抖动默认 fail-open 不卡死 CI；外部 Fork 来的 PR 会自动降回只读内置模式，并清空外部进程环境变量。
 
-现在这个博客的源码仓库 [SAOS](https://github.com/liuchong/saos) 自己就已经接上了 HoverStare，具体的七章使用手册和配置例子都放在 [liuchong.org/hoverstare/](https://liuchong.org/hoverstare/)，拿来即用就行。
+现在这个博客的源码仓库 [bio](https://github.com/liuchong/bio) 自己就已经接上了 HoverStare，具体的七章使用手册和配置例子都放在 [liuchong.org/hoverstare/](https://liuchong.org/hoverstare/)，拿来即用就行。
