@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>bio Studio · 写作</title>
+<link rel="manifest" href="/app.webmanifest"><link rel="icon" href="/icon.svg">
+<meta name="theme-color" content="#f6f6f1">
+<link rel="stylesheet" href="/studio.css">
+<script type="module" src="/client.js"></script>
+</head>
+<body>
+<header><b><img src="/icon.svg" alt="">bio <em>Studio</em></b>
+<span id="saved" role="status">本机草稿</span>
+<button id="library">文章</button><button id="toggle">预览</button>
+<button id="publish" class="primary">发布</button></header>
+<div id="workspace">
+<aside id="sidebar">
+<div class="line"><label>写作空间</label><button id="new">＋ 新建</button></div>
+<p id="target">正在连接…</p>
+<a id="login" href="/login" hidden>登录 GitHub</a><button id="logout" hidden>退出登录</button>
+<div id="cloud" hidden><button id="download">下载草稿</button> <button id="upload">同步草稿</button></div>
+<button id="siteSettings" hidden>站点设置</button>
+<h3>本机草稿</h3><nav id="drafts"></nav>
+<div class="line"><h3>仓库文章</h3><button id="refresh">刷新</button></div>
+<nav id="posts"></nav>
+</aside>
+<main>
+<div class="line"><small id="count">0 字</small><button id="settings">文章设置</button></div>
+<input id="title" placeholder="写下标题" aria-label="标题" maxlength="180">
+<section id="fields" hidden>
+<label>仓库路径<input id="path" autocomplete="off" placeholder="content/blog/hello/index.md"></label>
+<label>日期<input type="date" id="date"></label>
+<label>摘要<input id="description" placeholder="用一句话介绍文章"></label>
+<button id="history" hidden>文章历史</button><nav id="historyList"></nav>
+<label><input style="width:auto" type="checkbox" id="archive"> 从站点隐藏正文（仓库与附件仍可见）</label>
+<button id="export">导出 Markdown</button><button id="discard">移除本机草稿</button>
+</section>
+<div id="toolbar">
+<button id="heading" title="标题">H₂</button><button id="bold" title="粗体"><strong>B</strong></button>
+<button id="code" title="代码">&lt;/&gt;</button><button id="link">链接</button><button id="photo">图片</button>
+<input id="file" type="file" accept="image/png,image/jpeg,image/gif,image/webp" hidden>
+</div>
+<textarea id="body" aria-label="Markdown 正文" placeholder="从这里开始写作…" spellcheck="false"></textarea>
+<div id="images"></div>
+</main>
+<section id="preview"><small>阅读预览 · Markdown</small><iframe title="文章预览" sandbox=""></iframe></section>
+</div>
+<footer><span id="notice" role="status"></span><a id="run" target="_blank" rel="noopener noreferrer" hidden>查看记录 ↗</a></footer>
+<dialog id="preferences"><h2>站点设置</h2><p>留空的项目继承站点配置。保存将提交设置并触发构建。</p>
+<label>站点标题<input id="site-title" maxlength="500"></label><label>描述<input id="site-description" maxlength="500"></label>
+<label>作者<input id="site-name" maxlength="500"></label><label>简介<input id="site-summary" maxlength="500"></label>
+<label>主题 <select id="site-theme"><option value="">跟随配置</option></select></label>
+<form method="dialog"><button>取消</button><button value="yes" class="primary">提交设置</button></form></dialog>
+<dialog id="confirm"><h2>发布到站点</h2><p id="check"></p>
+<p>提交后，正文和附件可能立即公开。请核对仓库、路径和内容。</p>
+<pre id="review"></pre>
+<form method="dialog"><button>返回</button><button value="yes" class="primary">确认提交</button></form></dialog>
+</body></html>

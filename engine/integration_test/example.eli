@@ -1,0 +1,5 @@
+(module bio.integration_test.example
+  (defun page (context options)
+    (js-object :slug (get options :slug) :title "About"
+      :html (str "<!doctype html><title>About</title><p>" (get (get context :posts) :length) " articles</p>")))
+  (export page))

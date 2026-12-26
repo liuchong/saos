@@ -1,0 +1,28 @@
+(module bio.support.settings
+  (import "./host.eli" truthy?)
+  (import "../site/themes.eli" valid-theme-name?)
+  (defconst fields (js-array "title" "description" "theme" "name" "summary"))
+  (defconst valid (js* "s => typeof s === 'string' && s.length <= 500"))
+  (defconst reject (js* "() => {throw new Error('站点设置无效')}"))
+  (defun validate-settings (values)
+    (js-call (js-call (js* "Object") :keys values) :forEach
+      (lambda (key)
+        (unless (and (js-call fields :includes key) (funcall valid (get values key)))
+          (funcall reject))))
+    (when (and (truthy? (get values :theme)) (not (valid-theme-name? (get values :theme))))
+      (funcall reject))
+    values)
+  (defun apply-settings (site values)
+    (validate-settings values)
+    (js-call fields :forEach
+      (lambda (key)
+        (when (truthy? (get values key))
+          (cond
+            ((= key "theme")
+             (put site :theme (js-call (js* "Object") :assign (js-object) (get site :theme)
+                                       (js-object :name (get values key)))))
+            ((or (= key "name") (= key "summary"))
+             (put (get site :author) key (get values key)))
+            (t (put site key (get values key)))))))
+    site)
+  (export validate-settings apply-settings fields))

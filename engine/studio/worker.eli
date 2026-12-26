@@ -1,0 +1,16 @@
+(module bio.studio.worker
+  (defconst worker (js* "self"))
+  (defconst store (js* "caches"))
+  (defconst shell (js-array "/" "/client.js" "/studio.css" "/icon.svg" "/app.webmanifest"))
+  (defasync install ()
+    (let ((cache (await (js-call store :open "bio-studio"))))
+      (await (js-call cache :addAll shell))
+      (await (js-call worker :skipWaiting))))
+  (js-call worker :addEventListener "install" (lambda (e) (js-call e :waitUntil (install))))
+  (js-call worker :addEventListener "fetch"
+    (lambda (e)
+      (let ((request (get e :request)))
+        (when (and (= (get request :method) "GET")
+                   (js-call shell :some (lambda (path) (= (get request :url) (str (get (get worker :location) :origin) path)))))
+          (js-call e :respondWith
+            (js-call (js-call worker :fetch request) :catch (lambda () (js-call store :match request)))))))))

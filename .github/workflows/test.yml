@@ -23,6 +23,7 @@ jobs:
       # does not download, so the runner has to install one.
       - run: npx playwright install --with-deps chromium
       - run: npm test
+      - run: npm run test:integration
       - name: Build through the local Action
         uses: ./
         with:

@@ -1,0 +1,118 @@
+(module bio.plugins.stats
+  (import "../support/text.eli" escape-html)
+  (import "../support/paths.eli" with-base-path)
+  (import "../support/host.eli" array?)
+
+  (defconst fail (js* "() => { throw new Error('Expected a public project report') }"))
+  (defconst valid-count (js* "v => Number.isSafeInteger(v) && v >= 0"))
+  (defconst valid-text (js* "v => typeof v === 'string'"))
+  (defconst metrics (js-array "mergedPrs" "commits" "reviewedPrs" "issues" "activeMonths" "stars"))
+  (defconst labels (js-array "合并 PR" "提交" "评审" "Issue" "活跃月" "Stars"))
+  (defconst repo-pattern (js* "/^[a-zA-Z0-9-]+[/][a-zA-Z0-9_.-]+$/"))
+  (defconst date-pattern (js* "/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/"))
+  (defun shape (object allowed)
+    (unless (js-call (js-call (js* "Object") :keys object) :every
+              (lambda (key) (js-call allowed :includes key)))
+      (funcall fail)))
+  (defun validate (report)
+    (shape report (js-array "account" "year" "partial" "repositories"))
+    (unless (and (funcall valid-text (get report :account))
+                 (js-call (js* "/^[a-zA-Z0-9-]+$/") :test (get report :account))
+                 (funcall valid-count (get report :year))
+                 (js-call (js-array t false) :includes (get report :partial))
+                 (array? (get report :repositories))) (funcall fail))
+    (js-call (get report :repositories) :forEach
+      (lambda (row)
+        (shape row (js-call metrics :concat (js-array "name" "visibility" "language" "forks" "evidence")))
+        (unless (and (= (get row :visibility) "public")
+                     (funcall valid-text (get row :name))
+                     (js-call repo-pattern :test (get row :name))
+                     (not (js-call (js* "/[/][.]{1,2}$/") :test (get row :name)))
+                     (funcall valid-text (get row :language))
+                     (funcall valid-count (get row :forks))
+                     (js-call metrics :every (lambda (key) (funcall valid-count (get row key))))
+                     (<= (get row :activeMonths) 12)
+                     (array? (get row :evidence))) (funcall fail))
+        (js-call (get row :evidence) :forEach
+          (lambda (event)
+            (shape event (js-array "kind" "number" "date"))
+            (unless (and (js-call (js-array "mergedPR" "review" "issue") :includes (get event :kind))
+                         (funcall valid-count (get event :number))
+                         (funcall valid-text (get event :date))
+                         (js-call date-pattern :test (get event :date))) (funcall fail)))))))
+
+  (defun item (row index context)
+    (let* ((name (get row :name))
+           (url (str "https://github.com/" name))
+           (items (js-array))
+           (stats (js-array))
+           (order (js-array)))
+      (js-call metrics :forEach
+        (lambda (key i)
+          (js-call order :push (str "--" key ":" (- 0 (js-call (js* "Math") :min 2000000000 (get row key)))))
+          (js-call stats :push (str "<span>" (get row key) " " (js-nth i labels) "</span>"))))
+      (js-call (get row :evidence) :forEach
+        (lambda (event)
+          (let* ((kind (get event :kind))
+                 (number (get event :number))
+                 (link (str url (if (= kind "issue") "/issues/" "/pull/") number)))
+            (js-call items :push (str "<li>" (get event :date) "　<a href='" link "'>"
+                                      (cond ((= kind "mergedPR") "合并") ((= kind "review") "评审") (t "Issue"))
+                                      " #" number "</a></li>")))))
+      (js-call (get context :posts) :forEach
+        (lambda (post)
+          (when (js-call (get post :html) :includes (str url "/"))
+            (js-call items :push
+              (str "<li>文章 · <a href='" (escape-html (with-base-path (get post :slug) (get context :basePath)))
+                   "'>" (escape-html (get post :title)) "</a></li>")))))
+      (str "<details id='r" index "' style='" (js-call order :join ";") "'><summary>"
+           (escape-html name) " <small>" (escape-html (get row :language)) "</small><div>"
+           (js-call stats :join " ") "</div></summary><a href='" url "'>GitHub ↗</a><ul>"
+           (js-call items :join "") "</ul></details>")))
+
+  (defconst css "body{max-width:860px;margin:auto;padding:6vw 5%;font:16px/1.7 system-ui;color:#163833;background:#f7f8f3}a{color:#096955}label{margin-right:14px;cursor:pointer}main{display:flex;flex-direction:column;gap:10px}details{background:white;padding:16px;border-radius:12px;border:1px solid #dce8df}summary{cursor:pointer;font-weight:650}small,span{color:#48675e;font-size:14px;font-weight:400}span{display:inline-block;margin-right:12px}figure{position:relative;height:230px;background:repeating-linear-gradient(#dee8de 0 1px,transparent 1px 25%);border-left:1px solid #92a99e;border-bottom:1px solid #92a99e;margin:24px 12px}figure a{width:16px;height:16px;position:absolute;background:#007666;border-radius:50%;transform:translate(-50%,50%);opacity:.8}figure a:hover,figure a:focus{outline:5px solid #b4dac0;opacity:1}details:target{border:2px solid #007666}input{accent-color:#007666}")
+  (defun page (context options)
+    (let* ((report (js-call context :readJson (get options :source)))
+           (rows (get report :repositories))
+           (rules (js-array css))
+           (tabs (js-array))
+           (list (js-array))
+           (dots (js-array))
+           (math (js* "Math"))
+           (max-stars 1))
+      (validate report)
+      (js-call rows :forEach
+        (lambda (row index)
+          (setq max-stars (js-call math :max max-stars (get row :stars)))
+          (js-call list :push (item row index context))))
+      (js-call metrics :forEach
+        (lambda (key i)
+          (let ((highest 1))
+            (js-call rows :forEach (lambda (row) (setq highest (js-call math :max highest (get row key)))))
+            (js-call tabs :push (str "<input type='radio' name='sort' id='" key "'" (if (= i 0) " checked" "")
+                                     "><label for='" key "'>" (js-nth i labels) "</label>"))
+            (js-call rules :push (str "#" key ":checked~main details{order:var(--" key ")}"
+                                      "#" key ":checked~figure a{left:var(--" key ")}"))
+            (js-call rows :forEach
+              (lambda (row index)
+                (when (= i 0) (js-call dots :push (js-array)))
+                (js-call (js-nth index dots) :push (str "--" key ":" (+ 2 (* 96 (/ (get row key) highest))) "%")))))))
+      (js-object
+        :slug (or (get options :slug) "contributions")
+        :title "开源贡献"
+        :html (str "<!doctype html><html lang='zh-CN'><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>开源贡献</title><style>"
+                   (js-call rules :join "") "</style><body><a href='" (escape-html (get context :basePath)) "'>← 首页</a><h1>"
+                   (get report :account) " / " (get report :year) "</h1>"
+                   (if (get report :partial) "<p>数据覆盖不完整，仅显示已采集记录。</p>" "")
+                   (if (= (get rows :length) 0) "<p>暂无公开贡献。</p>"
+                     (str "<p>纵轴为 Stars（对数），横轴和列表顺序由下方指标决定。</p>"
+                       (js-call tabs :join "") "<figure aria-label='项目贡献分布'>"
+                       (js-call (js-call rows :map
+                         (lambda (row i)
+                           (str "<a href='#r" i "' aria-label='" (get row :name) "' title='" (get row :name)
+                                "' style='" (js-call (js-nth i dots) :join ";") ";bottom:"
+                                (+ 2 (* 96 (/ (js-call math :log1p (get row :stars)) (js-call math :log1p max-stars))))
+                                "%'></a>"))) :join "")
+                       "</figure><main>" (js-call list :join "") "</main>"))
+                   "</body></html>"))))
+  (export page))

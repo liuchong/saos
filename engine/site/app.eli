@@ -117,6 +117,15 @@
                 (put not-found :recentPosts recent))
               not-found))))))
 
+  (defun plugin-nav (site)
+    (when (array? (get site :pluginLinks))
+      (h "nav" (js-object :aria-label "Pages")
+        (js-call (get site :pluginLinks) :map
+          (lambda (link)
+            (h-keyed Link (js-object :to (get link :path) :basePath (get site :basePath)
+                                     :style (js-object :marginRight "1rem"))
+                     (get link :path) (get link :title)))))))
+
   (defun BlogIndex (props)
     (let* ((page (get props :page))
            (site (get page :site))
@@ -129,6 +138,7 @@
                         :title site-title
                         :recentPosts (get page :recentPosts))
              (h Bio (js-object :author (get site :author) :basePath (get site :basePath)))
+             (plugin-nav site)
              (h "p" nil "No blog posts found."))
         (let ((items (js-array))
               (index 0))
@@ -169,6 +179,7 @@
                         :title site-title
                         :recentPosts (get page :recentPosts))
              (h Bio (js-object :author (get site :author) :basePath (get site :basePath)))
+             (plugin-nav site)
              (h "ol" (js-object :style (js-object :listStyle "none")) items))))))
 
   (defun BlogPost (props)

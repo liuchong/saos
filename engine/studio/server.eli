@@ -1,0 +1,6 @@
+(module bio.studio.server
+  (import "./service.eli" serve)
+  (js-call (serve) :catch
+    (lambda (err)
+      (js-call (js* "console") :error err)
+      (put (js* "process") :exitCode 1))))

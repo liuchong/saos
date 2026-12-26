@@ -5,12 +5,14 @@
 ;; code path, so the Action cannot drift from the command line.
 
 (module bio.builder.build
-  (import "node:fs" mkdirSync renameSync rmSync writeFileSync)
+  (import "node:fs" existsSync readFileSync mkdirSync renameSync rmSync writeFileSync)
   (import "node:path" :as Path)
   (import "node:url" fileURLToPath)
   (import "../support/config.eli" load-site-config)
+  (import "../support/settings.eli" apply-settings)
   (import "../support/host.eli" truthy?)
   (import "./content.eli" load-site-data)
+  (import "./plugins.eli" plugin-pages write-plugin-pages)
   (import "./pages.eli" client-tags read-manifest write-pages)
   (import "./site.eli"
           build-client copy-content-assets copy-directory reset-output
@@ -79,22 +81,28 @@
            (output-dir (Path/resolve workspace (or (get options :output) "dist")))
            (base (or (get options :base) ""))
            (model-out (or (get options :modelOut) ""))
-           (site (await (load-site-config config-path base)))
-           (data (await (load-site-data content-dir site))))
+           (original (await (load-site-config config-path base)))
+           (settings (Path/join workspace "bio.settings.json"))
+           (site (if (existsSync settings)
+                     (apply-settings original (js-call (js* "JSON") :parse (readFileSync settings "utf8")))
+                   original))
+           (data (await (load-site-data content-dir site)))
+           (pages (await (plugin-pages workspace engine-root data))))
       (when (truthy? config)
         nil)
       (when (not (= model-out ""))
         (write-model model-out data))
       (if (= (get options :modelOnly) t)
           nil
-        (await (build-site
+        (progn (await (build-site
                  (js-object
                    :contentDir content-dir
                    :engineRoot engine-root
                    :outputDir output-dir
                    :publicDir public-dir)
                  site
-                 data)))
+                 data))
+               (write-plugin-pages output-dir pages)))
       (js-object
         :data data
         :outputDir output-dir

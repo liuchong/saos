@@ -4,7 +4,14 @@
     "builder/main.eli",
     "action/main.eli",
     "site/entry-client.eli",
-    "tools/package.eli"
+    "tools/package.eli",
+    "plugins/stats.eli",
+    "studio/server.eli",
+    "studio/client.eli",
+    "studio/worker.eli",
+    "integration_test/example.eli",
+    "integration_test/studio.eli",
+    "integration_test/independence.eli"
   ],
   "outDir": "dist/engine"
 }

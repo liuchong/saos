@@ -50,6 +50,8 @@
   },
   "scripts": {
     "engine": "eliscript-build --config eliscript.json",
+    "studio": "npm run engine && node dist/engine/studio/server.mjs",
+    "test:integration": "npm run engine && node dist/engine/integration_test/independence.mjs && node dist/engine/integration_test/studio.mjs",
     "build": "npm run engine && node dist/engine/builder/main.mjs --workspace examples/basic",
     "dev": "npm run engine && node dist/engine/builder/main.mjs --workspace examples/basic --model-out .bio-build/data.json --model-only && vite",
     "format": "prettier --write \"**/*.{js,jsx,ts,tsx,json,md}\"",

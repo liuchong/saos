@@ -1,0 +1,66 @@
+# Studio
+
+Run `npm ci` and `npm run studio` in the engine checkout. Open
+[Studio](http://127.0.0.1:4317) in a browser. The server binds only to loopback.
+No account, plugin or GitHub connection is needed to write and preview locally.
+
+## Write and preview
+
+Create a draft with **新建**. The title, article path, date, description,
+Markdown and pending images are saved in IndexedDB in this browser. Use
+**文章设置** to choose a path such as `content/blog/welcome/index.md`. The
+export button saves Markdown. Images remain in the draft until published.
+On narrow screens open **文章** to reach drafts, and **预览** to switch views.
+The installable app caches the editor shell. Writing can continue offline after
+first load. The Markdown preview, publishing and sync require the server.
+
+Previews use the blog Markdown renderer inside a script-disabled sandbox.
+They do not run repository configuration, MDX components or remote resources.
+MDX opens as source. Check custom components with a trusted site build.
+Existing front matter fields are retained as data, not as YAML formatting.
+Hiding an existing article only excludes its body from generated pages. Files,
+history and attachments in a public repository remain public.
+
+## Connect your site
+
+1. Use a content repository configured with the [Pages workflow](../README.md#use-it).
+   Studio edits standard `content/blog` Markdown and MDX paths. Set
+   `BIO_REPOSITORY` to the repository slug, e.g. `octo/writing`. The defaults are
+   `BIO_BRANCH=site`, `BIO_WORKFLOW=publish.yml` and `BIO_PORT=4317`.
+2. On a trusted single-user computer only, supply `BIO_TOKEN` through your secret
+   manager to the Studio process. Grant repository contents read/write and Actions
+   read on the content repository. Never put credentials in the content repository,
+   browser storage, screenshots, logs or the public build environment.
+3. For a phone or tablet host the server behind an HTTPS proxy on a dedicated
+   origin. Preserve the incoming Host and Origin. Set `BIO_ORIGIN` to the external
+   HTTPS origin without a trailing slash. Register a GitHub App with callback
+   `/callback` on that origin, install it for the selected repositories and set
+   `BIO_CLIENT_ID`, `BIO_CLIENT_SECRET` and `BIO_AUTHOR` (the exact allowed login).
+   With an external origin Studio ignores the local token. The login cookie holds
+   a random session ID. Server-side sessions expire after eight hours or a restart.
+   Sign in again if the upstream credential expires. Logout leaves local drafts
+   on this device. Use a private browser profile and protect the device.
+4. Optionally set `BIO_DRAFTS` to a separate initialized private repository that
+   only the author can access. Grant the same app contents access to it. Download
+   before switching devices. Sync shares one current draft at
+   `studio/draft.json` with history. Downloading makes a new local copy. A newer
+   remote head blocks overwrites. Never expose this repository as a site.
+   Keep the complete sync payload below 12 MB including encoded attachments.
+
+Use **发布** to review the repository, branch, paths and text. Confirmation
+writes the article and new images together using the observed branch head.
+A conflict leaves the draft intact. Refresh, open the current repository copy
+and reconcile edits before publishing. The history button loads an earlier
+article into a separate local draft. Publishing it creates a new commit.
+Studio follows a push workflow for that SHA and reports the site live only if
+the workflow and its job named `deploy` succeed. Use the run link for logs and
+retries. Branch protection remains in effect. Studio does not create PRs.
+
+**站点设置** commits a small `bio.settings.json` file in the content root.
+Nonempty title, description, author name, summary and built-in theme override
+those fields for the build. Blank fields inherit the site's normal configuration.
+Custom configuration code stays in the repository. No plugin is required.
+
+Run `npm run test:integration` on a machine with a local Playwright Chromium
+installation and an available loopback port 4317. The suite uses synthetic GitHub
+responses and never needs real account credentials.
