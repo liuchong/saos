@@ -20,7 +20,9 @@ adb -d install -r dist/android/bio.apk
 
 The Java activity uses the system WebView without exposing native objects. The app
 is debuggable and intended for the author's trusted device. Do not distribute
-the debug APK. **写作** opens local drafts. **浏览** loads the public site.
+the debug APK. **本文** returns to the current article in read-only mode.
+**浏览** loads the public site. Android Back dismisses the current overlay or
+returns to reading before leaving the app. Only **编辑** and **新建文章** start editing.
 **文章** opens the library and **管理** opens settings. A message port carries
 the current preset and three colors for the navigation bar. Local appearance
 works offline. Repository and Pages changes require a connection.

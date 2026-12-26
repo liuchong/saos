@@ -4,7 +4,7 @@
     <application android:theme="@android:style/Theme.Material.Light.NoActionBar" android:label="bio"
         android:icon="@drawable/mark" android:allowBackup="false" android:debuggable="true"
         android:networkSecurityConfig="@xml/network">
-        <activity android:name=".MainActivity" android:exported="true"
+        <activity android:name=".MainActivity" android:exported="true" android:enableOnBackInvokedCallback="true"
             android:windowSoftInputMode="adjustResize" android:configChanges="orientation|screenSize|keyboardHidden">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

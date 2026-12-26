@@ -14,7 +14,7 @@ import java.util.*;
 public final class MainActivity extends Activity {
     private static final String EDITOR = "http://127.0.0.1:45863/";
     private WebView editor, reader;
-    private Button write, browse, connection;
+    private Button article, browse, connection;
     private LinearLayout nav, root;
     private WebMessagePort editorPalette, readerPalette;
     private String editorColors, readerColors;
@@ -44,7 +44,7 @@ public final class MainActivity extends Activity {
         root.addView(nav, -1, -2);
         browse = tab(nav, "浏览", v -> show(true));
         tab(nav, "文章", v -> command("library"));
-        write = tab(nav, "写作", v -> command("write"));
+        article = tab(nav, "本文", v -> command("read"));
         tab(nav, "管理", v -> command("manage"));
         connection = tab(nav, "连接发布", v -> {
             if (connected) setConnection(false);
@@ -54,6 +54,10 @@ public final class MainActivity extends Activity {
                 .setNegativeButton("取消", null).show();
         });
         setContentView(root);
+        if (Build.VERSION.SDK_INT >= 33) {
+            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
+                android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::navigateBack);
+        }
         reader.setWebViewClient(new WebViewClient() {
             @Override public void onPageFinished(WebView view, String url) {
                 palette(view, Blog.URL);
@@ -197,10 +201,11 @@ public final class MainActivity extends Activity {
                 View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR : 0);
         }
         for (int i = 0; i < nav.getChildCount(); i++) ((Button)nav.getChildAt(i)).setTextColor(quiet);
-        (reader.getVisibility() == View.VISIBLE ? browse : write).setTextColor(active);
+        (reader.getVisibility() == View.VISIBLE ? browse : article).setTextColor(active);
     }
 
     private void show(boolean reading) {
+        if (reading) editor.postWebMessage(new WebMessage("read"), Uri.parse(EDITOR));
         editor.setVisibility(reading ? View.GONE : View.VISIBLE);
         reader.setVisibility(reading ? View.VISIBLE : View.GONE);
         applyPalette(reading ? readerColors : editorColors);
@@ -216,10 +221,26 @@ public final class MainActivity extends Activity {
         }
     }
 
+    private void navigateBack() {
+        if (reader.getVisibility() == View.VISIBLE) {
+            if (reader.canGoBack()) reader.goBack();
+            else show(false);
+            return;
+        }
+        // Only the packaged editor can consume Back. Never expose this port to the public reader.
+        WebMessagePort[] reply = editor.createWebMessageChannel();
+        reply[0].setWebMessageCallback(new WebMessagePort.WebMessageCallback() {
+            @Override public void onMessage(WebMessagePort port, WebMessage message) {
+                port.close();
+                if ("root".equals(message.getData()) && !isDestroyed() &&
+                        editor.getVisibility() == View.VISIBLE) moveTaskToBack(true);
+            }
+        });
+        editor.postWebMessage(new WebMessage("back", new WebMessagePort[]{reply[1]}), Uri.parse(EDITOR));
+    }
+
     @Override public void onBackPressed() {
-        if (reader.getVisibility() != View.VISIBLE) super.onBackPressed();
-        else if (reader.canGoBack()) reader.goBack();
-        else show(false);
+        navigateBack();
     }
 
     @Override protected void onDestroy() {

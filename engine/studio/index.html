@@ -12,8 +12,9 @@
 <header><b><img src="/icon.svg" alt="">bio</b>
 <button id="browse" hidden>浏览</button>
 <a id="visit" href="" target="_blank" rel="noopener noreferrer" hidden>在浏览器打开 ↗</a>
-<button id="siteSettings">管理</button><button id="library">文章</button><button id="toggle">预览</button>
-<button id="publish" class="primary">发布</button></header>
+<button id="siteSettings">管理</button><button id="library" aria-haspopup="dialog">文章</button>
+<button id="finish" hidden>完成</button><button id="toggle">编辑</button>
+<button id="publish" class="primary" hidden>发布</button></header>
 <div id="progress">
 <div id="record" role="status"></div>
 <section id="receipt" role="status" hidden><strong id="outcome"></strong>
@@ -21,9 +22,11 @@
 <a id="log" hidden target="_blank" rel="noopener noreferrer">查看记录 ↗</a>
 <button id="retry" hidden>重新查询</button></section>
 </div>
+<dialog id="drawer" aria-label="文章列表"></dialog>
 <div id="workspace">
 <aside id="sidebar">
-<div class="line"><label>写作空间</label><button id="new">＋ 新建</button></div>
+<div class="line"><strong>文章</strong><button id="closeLibrary" autofocus>关闭</button></div>
+<button id="new">＋ 新建文章</button>
 <p id="target">正在连接…</p>
 <a id="login" href="/login" hidden>登录 GitHub</a><button id="logout" hidden>退出登录</button>
 <div id="cloud" hidden><button id="download">下载草稿</button> <button id="upload">同步草稿</button></div>
@@ -32,7 +35,7 @@
 <div class="line"><h3>仓库文章</h3><button id="refresh">刷新</button></div>
 <nav id="posts"></nav>
 </aside>
-<main>
+<main id="editor" inert>
 <div class="line"><div id="modes" role="group" aria-label="编辑方式">
 <button id="visual" aria-pressed="false">富文本</button><button id="source" aria-pressed="true">Markdown</button></div>
 <small id="count">0 字</small><button id="settings">文章设置</button></div>

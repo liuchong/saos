@@ -8,8 +8,8 @@ No account, plugin or GitHub connection is needed to write and preview locally.
 
 Set `BIO_SITE_URL` to the public blog's HTTPS address on a different origin.
 Include the site path if necessary. Credentials, query strings and fragments
-are rejected. Choose **浏览** to read the deployed site, then **写作** to
-return to the same draft. If embedding is blocked, choose **在浏览器打开**.
+are rejected. Choose **浏览** to read the deployed site, then **返回** to
+read the same draft. If embedding is blocked, choose **在浏览器打开**.
 Without this setting the reader is hidden. Installing bio on the home screen
 does not host the publishing server. Publication requires that connection.
 
@@ -44,7 +44,13 @@ serializes Markdown and can normalize whitespace, list markers and escaping.
 For tables, tasks, HTML, MDX and extensions outside the visual editor's
 supported subset, use source mode. The original Markdown stays editable.
 
-Create a draft with **新建**. The title, article path, date, description,
+All articles and drafts open read-only, including after a restart. Choose
+**编辑** to edit or **新建文章** for a new draft. **完成** returns to reading
+without publishing. The article drawer blocks taps on the document. Tap
+**关闭**, the backdrop or the current article to dismiss it. Escape and Back
+close the active layer first.
+
+The title, article path, date, description,
 Markdown and pending images are saved in IndexedDB in this browser. Use
 **文章设置** to choose a path such as `content/blog/welcome/index.md`. The
 export button saves Markdown. Images remain in the draft until published.
