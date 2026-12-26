@@ -33,6 +33,17 @@ configuration below. Keep its address bookmarked even if the link is hidden.
 
 ## Write and preview
 
+Use **富文本** for visual editing or **Markdown** for source. Both modes
+edit one draft. Select text to add bold, italics, code or an HTTP(S) link.
+Headings, lists, undo and redo are also available. Pasted text uses plain
+text. New attachments appear inline. External images appear as placeholders.
+**预览** renders the Markdown independently of the active editing mode.
+
+Switching modes alone keeps the original source intact. A visual edit
+serializes Markdown and can normalize whitespace, list markers and escaping.
+For tables, tasks, HTML, MDX and extensions outside the visual editor's
+supported subset, use source mode. The original Markdown stays editable.
+
 Create a draft with **新建**. The title, article path, date, description,
 Markdown and pending images are saved in IndexedDB in this browser. Use
 **文章设置** to choose a path such as `content/blog/welcome/index.md`. The

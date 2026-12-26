@@ -27,7 +27,9 @@
 <nav id="posts"></nav>
 </aside>
 <main>
-<div class="line"><small id="count">0 字</small><button id="settings">文章设置</button></div>
+<div class="line"><div id="modes" role="group" aria-label="编辑方式">
+<button id="visual" aria-pressed="false">富文本</button><button id="source" aria-pressed="true">Markdown</button></div>
+<small id="count">0 字</small><button id="settings">文章设置</button></div>
 <input id="title" placeholder="写下标题" aria-label="标题" maxlength="180">
 <section id="fields" hidden>
 <label>仓库路径<input id="path" autocomplete="off" placeholder="content/blog/hello/index.md"></label>
@@ -39,10 +41,13 @@
 </section>
 <div id="toolbar">
 <button id="heading" title="标题">H₂</button><button id="bold" title="粗体"><strong>B</strong></button>
+<button id="italic" title="斜体"><i>I</i></button><button id="list" title="列表">☷</button>
 <button id="code" title="代码">&lt;/&gt;</button><button id="link">链接</button><button id="photo">图片</button>
+<button id="undo" title="撤销" hidden>↶</button><button id="redo" title="重做" hidden>↷</button>
 <input id="file" type="file" accept="image/png,image/jpeg,image/gif,image/webp" hidden>
 </div>
 <textarea id="body" aria-label="Markdown 正文" placeholder="从这里开始写作…" spellcheck="false"></textarea>
+<div id="rich" hidden></div>
 <div id="images"></div>
 </main>
 <section id="preview"><small>阅读预览 · Markdown</small><iframe title="文章预览" sandbox=""></iframe></section>

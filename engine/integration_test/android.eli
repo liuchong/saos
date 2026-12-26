@@ -34,6 +34,8 @@
         (await (js-call page :waitForSelector "#drafts button" (js-object :state "attached")))
         (js-call assert :equal (await (js-call page :inputValue "#body")) "**Local draft**")
         (js-call assert :equal (await (js-call page :inputValue "#title")) "Offline")
+        (await (js-call page :click "#visual"))
+        (js-call assert :equal (await (js-call page :textContent "#rich strong")) "Local draft")
         (await (js-call page :click "#toggle"))
         (await (js-call (js-call (js-call page :frameLocator "#preview iframe") :getByText "Local draft") :waitFor))
         (js-call assert :deepEqual (get state :unexpected) (js-array))

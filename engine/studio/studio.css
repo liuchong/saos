@@ -7,3 +7,21 @@ body.browsing :is(#workspace,#library,#toggle,#publish,#saved){display:none}
 #reader{display:flex;min-height:0}
 body.browsing #browse{background:var(--accent);color:white}
 @media(max-width:400px){header button{padding-inline:8px}header .primary{padding-inline:10px}b img{width:26px;margin-right:1px}}
+
+#modes{display:flex;gap:2px;padding:3px;border-radius:10px;background:#f1f4f5}
+#modes button{padding:4px 9px;font-size:13px;min-height:32px;color:#62716e}
+#modes [aria-pressed=true]{color:#172526;background:white;box-shadow:0 1px 3px #11283821}
+#toolbar{overflow-x:auto;flex:none;scrollbar-width:none}
+#toolbar button{flex:none}
+#rich{min-height:170px;flex:1;overflow-y:auto;line-height:1.9;font-size:17px}
+.ProseMirror{position:relative;min-height:100%;padding:2px 0 3em;outline:none;overflow-wrap:anywhere;white-space:break-spaces;font-variant-ligatures:none}
+.ProseMirror pre,.ProseMirror code{white-space:pre-wrap;background:#f2f5f5;border-radius:6px;padding:2px 5px}
+.ProseMirror pre{padding:14px}
+.ProseMirror li{position:relative}
+.ProseMirror li p{margin:.15em 0}
+.ProseMirror :is(h1,h2,h3){line-height:1.4}
+.ProseMirror img{max-width:100%}
+.ProseMirror a{font:inherit;text-decoration:underline;padding:0}
+.ProseMirror blockquote{border-left:3px solid #77ad98;margin-inline:0;padding-left:1em}
+.ProseMirror-selectednode{outline:2px solid #3e9f81}
+@media(max-width:420px){#toolbar button{font-size:13px;min-width:32px;padding:5px 7px}#settings{font-size:13px;padding:4px}#count{font-size:12px}}
