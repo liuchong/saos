@@ -2,3 +2,8 @@
 [hidden],body:not(.reading) #preview{display:none!important}
 @media(max-width:1100px){#library{display:block}aside{display:none}body.menu aside{display:block;position:fixed;top:64px;bottom:0;z-index:2;box-shadow:8px 0 28px #11332814}main,#preview{padding:18px 24px}}
 @media(max-width:720px){body.reading main,#saved{display:none}header{gap:0}b{font-size:19px}em{display:none}header button{min-height:40px}.primary{padding-inline:14px}#toolbar button{min-height:42px}main,#preview{padding:12px 17px}textarea{font-size:16px}#title{margin:9px 0}footer{padding-bottom:max(6px,env(safe-area-inset-bottom))}}
+
+body.browsing :is(#workspace,#library,#toggle,#publish,#saved){display:none}
+#reader{display:flex;min-height:0}
+body.browsing #browse{background:var(--accent);color:white}
+@media(max-width:400px){header button{padding-inline:8px}header .primary{padding-inline:10px}b img{width:26px;margin-right:1px}}

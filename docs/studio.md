@@ -1,8 +1,18 @@
-# Studio
+# bio
 
 Run `npm ci` and `npm run studio` in the engine checkout. Open
-[Studio](http://127.0.0.1:4317) in a browser. The server binds only to loopback.
+[bio](http://127.0.0.1:4317) in a browser. The server binds only to loopback.
 No account, plugin or GitHub connection is needed to write and preview locally.
+
+## Read the published blog
+
+Set `BIO_SITE_URL` to the public blog's HTTPS address on a different origin.
+Include the site path if necessary. Credentials, query strings and fragments
+are rejected. Choose **浏览** to read the deployed site, then **写作** to
+return to the same draft. If embedding is blocked, choose **在浏览器打开**.
+Without this setting the reader is hidden. Installing bio on the home screen
+does not host the publishing server. Keep the configured server reachable for
+preview and publication.
 
 ## Write and preview
 
@@ -24,11 +34,11 @@ history and attachments in a public repository remain public.
 ## Connect your site
 
 1. Use a content repository configured with the [Pages workflow](../README.md#use-it).
-   Studio edits standard `content/blog` Markdown and MDX paths. Set
+   bio edits standard `content/blog` Markdown and MDX paths. Set
    `BIO_REPOSITORY` to the repository slug, e.g. `octo/writing`. The defaults are
    `BIO_BRANCH=site`, `BIO_WORKFLOW=publish.yml` and `BIO_PORT=4317`.
 2. On a trusted single-user computer only, supply `BIO_TOKEN` through your secret
-   manager to the Studio process. Grant repository contents read/write and Actions
+   manager to the bio process. Grant repository contents read/write and Actions
    read on the content repository. Never put credentials in the content repository,
    browser storage, screenshots, logs or the public build environment.
 3. For a phone or tablet host the server behind an HTTPS proxy on a dedicated
@@ -36,7 +46,7 @@ history and attachments in a public repository remain public.
    HTTPS origin without a trailing slash. Register a GitHub App with callback
    `/callback` on that origin, install it for the selected repositories and set
    `BIO_CLIENT_ID`, `BIO_CLIENT_SECRET` and `BIO_AUTHOR` (the exact allowed login).
-   With an external origin Studio ignores the local token. The login cookie holds
+   With an external origin bio ignores the local token. The login cookie holds
    a random session ID. Server-side sessions expire after eight hours or a restart.
    Sign in again if the upstream credential expires. Logout leaves local drafts
    on this device. Use a private browser profile and protect the device.
@@ -52,9 +62,9 @@ writes the article and new images together using the observed branch head.
 A conflict leaves the draft intact. Refresh, open the current repository copy
 and reconcile edits before publishing. The history button loads an earlier
 article into a separate local draft. Publishing it creates a new commit.
-Studio follows a push workflow for that SHA and reports the site live only if
+bio follows a push workflow for that SHA and reports the site live only if
 the workflow and its job named `deploy` succeed. Use the run link for logs and
-retries. Branch protection remains in effect. Studio does not create PRs.
+retries. Branch protection remains in effect. bio does not create PRs.
 
 **站点设置** commits a small `bio.settings.json` file in the content root.
 Nonempty title, description, author name, summary and built-in theme override

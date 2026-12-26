@@ -6,6 +6,8 @@
     (let ((cache (await (js-call store :open "bio-studio"))))
       (await (js-call cache :addAll shell))
       (await (js-call worker :skipWaiting))))
+  (js-call worker :addEventListener "activate" (lambda (e)
+    (js-call e :waitUntil (js-call (get worker :clients) :claim))))
   (js-call worker :addEventListener "install" (lambda (e) (js-call e :waitUntil (install))))
   (js-call worker :addEventListener "fetch"
     (lambda (e)

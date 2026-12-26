@@ -14,7 +14,7 @@ build pipeline when they do not. The source is the product.
 ## Write visually or extend the site
 
 Run `npm run studio` after installing dependencies for a responsive editor, local drafts,
-Markdown preview and optional GitHub publishing. See [Studio](docs/studio.md) for
+Markdown preview and optional GitHub publishing. See [bio](docs/studio.md) for
 desktop and mobile setup. [Build plugins](docs/plugins.md) add optional pages,
 including an interactive contribution report. Both features are opt-in.
 

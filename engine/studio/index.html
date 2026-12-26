@@ -2,15 +2,17 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>bio Studio · 写作</title>
+<title>bio</title>
 <link rel="manifest" href="/app.webmanifest"><link rel="icon" href="/icon.svg">
 <meta name="theme-color" content="#f6f6f1">
 <link rel="stylesheet" href="/studio.css">
 <script type="module" src="/client.js"></script>
 </head>
 <body>
-<header><b><img src="/icon.svg" alt="">bio <em>Studio</em></b>
+<header><b><img src="/icon.svg" alt="">bio</b>
 <span id="saved" role="status">本机草稿</span>
+<button id="browse" hidden>浏览</button>
+<a id="visit" href="" target="_blank" rel="noopener noreferrer" hidden>在浏览器打开 ↗</a>
 <button id="library">文章</button><button id="toggle">预览</button>
 <button id="publish" class="primary">发布</button></header>
 <div id="workspace">
@@ -45,6 +47,7 @@
 </main>
 <section id="preview"><small>阅读预览 · Markdown</small><iframe title="文章预览" sandbox=""></iframe></section>
 </div>
+<section id="reader" hidden><iframe title="已发布的博客" sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer"></iframe></section>
 <footer><span id="notice" role="status"></span><a id="run" target="_blank" rel="noopener noreferrer" hidden>查看记录 ↗</a></footer>
 <dialog id="preferences"><h2>站点设置</h2><p>留空的项目继承站点配置。保存将提交设置并触发构建。</p>
 <label>站点标题<input id="site-title" maxlength="500"></label><label>描述<input id="site-description" maxlength="500"></label>

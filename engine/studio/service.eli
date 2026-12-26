@@ -6,6 +6,7 @@
   (import "node:stream/consumers" json)
   (import "vite" build)
   (import "../renderer/markdown.eli" markdown-to-html)
+  (import "../support/text.eli" escape-html)
   (import "../support/host.eli" truthy? or-value)
   (import "./github.eli" github tree open-article publish sync-draft status history settings)
 
@@ -20,6 +21,7 @@
   (defconst json-text (js* "JSON.stringify"))
   (defconst now (js* "Date.now"))
   (defconst parse-url (js* "(input,base) => new URL(input,base)"))
+  (defconst site (when (truthy? (get env :BIO_SITE_URL)) (funcall parse-url (get env :BIO_SITE_URL))))
   (defconst owner (get env :BIO_AUTHOR))
   (defconst die (js* "message => { throw new Error(message) }"))
   (defconst assets (js* "new Map()"))
@@ -100,7 +102,9 @@
       (js-call res :setHeader "Cache-Control" "no-store")
       (js-call res :setHeader "Referrer-Policy" "no-referrer")
       (js-call res :setHeader "X-Content-Type-Options" "nosniff")
-      (js-call res :setHeader "Content-Security-Policy" "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; frame-src 'self' blob:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'")
+      (js-call res :setHeader "Content-Security-Policy"
+        (str "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; frame-src 'self' blob:"
+             (if site (str " " (get site :origin)) "") "; object-src 'none'; base-uri 'none'; frame-ancestors 'none'"))
       (cond
         ((not (= (get headers :host) (get (funcall parse-url origin origin) :host))) (reply res 403 nil))
         ((and remote (= path "/login")) (login res))
@@ -122,6 +126,11 @@
       (js-call assets :set (str "/" name ".js") (js-array "text/javascript" (get chunk :code)))))
 
   (defasync serve ()
+    (when (and site (or (not (= (get site :protocol) "https:"))
+                        (= (get site :origin) (get (funcall parse-url origin origin) :origin))
+                        (truthy? (get site :username)) (truthy? (get site :password))
+                        (truthy? (get site :search)) (truthy? (get site :hash))))
+      (funcall die "BIO_SITE_URL must be a separate public HTTPS site without credentials, query or fragment"))
     (when (and remote (not (and (js-call origin :startsWith "https://") owner repo
                                 (get env :BIO_CLIENT_ID) (get env :BIO_CLIENT_SECRET))))
       (funcall die "HTTPS, author, repository and GitHub App credentials are required"))
@@ -132,6 +141,10 @@
                        (js-array "/app.webmanifest" "app.webmanifest" "application/manifest+json"))
        :forEach (lambda (item) (js-call assets :set (js-nth 0 item)
           (js-array (js-nth 2 item) (readFileSync (Path/join "engine/studio" (js-nth 1 item)) "utf8")))))
+    (when site
+      (let ((home (js-call assets :get "/")))
+        (put home 1 (js-call (js-nth 1 home) :replaceAll "id=\"reader\""
+          (lambda () (str "id=\"reader\" data-site=\"" (escape-html (get site :href)) "\""))))))
     (await (bundle "client"))
     (await (bundle "worker"))
     (js-call (createServer
@@ -141,5 +154,5 @@
              (let ((message (get err :message)))
                (reply res 400 (js-object :error (if (js-call (js* "/^(GitHub 请求失败|[一-龥])/") :test message)
                                                    message "请求失败，请检查内容和网络连接"))))))))
-      :listen port "127.0.0.1" (lambda () (print (str "bio Studio · " origin)))))
+      :listen port "127.0.0.1" (lambda () (print (str "bio · " origin)))))
   (export serve))
