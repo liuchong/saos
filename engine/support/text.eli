@@ -3,7 +3,7 @@
 ;; The excerpt is derived from the Markdown source, not from rendered HTML,
 ;; so it stays independent of the rendering engine that joins it in M2.
 
-(module saos.support.text
+(module bio.support.text
   (defconst string-of (js* "String"))
   (defconst fenced-block (js* "/```[\\s\\S]*?```/g"))
   (defconst html-tag (js* "/<[^>]+>/g"))

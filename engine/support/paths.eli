@@ -5,7 +5,7 @@
 ;; purpose: a re-expressed equivalent would be a place for the two engines to
 ;; disagree about a case nobody thought to test.
 
-(module saos.support.paths
+(module bio.support.paths
   (import "./host.eli" truthy?)
 
   (defconst slash-code 47)

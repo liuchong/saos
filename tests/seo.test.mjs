@@ -26,7 +26,7 @@ const compileEngine = () => {
 }
 
 const buildFixtureSite = async ({ config, files, staticFiles = {} }) => {
-  const workspace = await fs.mkdtemp(path.join(os.tmpdir(), "saos-seo-ws-"))
+  const workspace = await fs.mkdtemp(path.join(os.tmpdir(), "bio-seo-ws-"))
   const blogDir = path.join(workspace, "content", "blog")
 
   for (const [relative, contents] of Object.entries(files)) {
@@ -41,9 +41,9 @@ const buildFixtureSite = async ({ config, files, staticFiles = {} }) => {
     await fs.writeFile(target, contents)
   }
 
-  await fs.writeFile(path.join(workspace, "saos.config.mjs"), config)
+  await fs.writeFile(path.join(workspace, "bio.config.mjs"), config)
 
-  const output = await fs.mkdtemp(path.join(os.tmpdir(), "saos-seo-out-"))
+  const output = await fs.mkdtemp(path.join(os.tmpdir(), "bio-seo-out-"))
   const run = spawnSync(
     process.execPath,
     [

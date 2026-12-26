@@ -6,7 +6,7 @@
 
 ## Objective
 
-Rewrite SAOS's generator and Action packaging in Eliscript (npm
+Rewrite bio's generator and Action packaging in Eliscript (npm
 `eliscript@0.0.1`, pinned exactly), and implement a minimal React wrapper in
 `ui/` (hiccup macros plus an Atom-to-external-store subscription bridge), so
 the engine changes while the product contract does not.
@@ -31,13 +31,13 @@ These are not preferences. They hold for every stage.
 
 ## Where Things Live
 
-| Thing                           | Location                                        | Why                                                                                                                                                                                                                                                                                                  |
-| ------------------------------- | ----------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Wrapper framework               | `ui/`                                           | One consumer. A separate package would add versioning and release overhead for no benefit, and SAOS is "the source is the product". Extraction becomes reasonable when a second consumer exists. It sits under `engine/` because a project has one source root, and `.eli` imports may not escape it |
-| Not in the Eliscript repository | —                                               | Eliscript's own contract keeps framework integration as application evidence, not core maturity. Keeping the wrapper here also keeps the two release cadences apart                                                                                                                                  |
-| This roadmap                    | `docs/roadmap-eliscript.md`                     | Updated at each stage exit; the progress percentages live here                                                                                                                                                                                                                                       |
-| Baseline harness                | `tools/baseline.mjs`, `docs/parity-baseline.md` | Reproducible numbers, frozen before the swap begins                                                                                                                                                                                                                                                  |
-| Comparison instrument           | `tools/parity.mjs` (from M1)                    | Test-only dual-pipeline differ, deleted at M7                                                                                                                                                                                                                                                        |
+| Thing                           | Location                                        | Why                                                                                                                                                                                                                                                                                                 |
+| ------------------------------- | ----------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Wrapper framework               | `ui/`                                           | One consumer. A separate package would add versioning and release overhead for no benefit, and bio is "the source is the product". Extraction becomes reasonable when a second consumer exists. It sits under `engine/` because a project has one source root, and `.eli` imports may not escape it |
+| Not in the Eliscript repository | —                                               | Eliscript's own contract keeps framework integration as application evidence, not core maturity. Keeping the wrapper here also keeps the two release cadences apart                                                                                                                                 |
+| This roadmap                    | `docs/roadmap-eliscript.md`                     | Updated at each stage exit; the progress percentages live here                                                                                                                                                                                                                                      |
+| Baseline harness                | `tools/baseline.mjs`, `docs/parity-baseline.md` | Reproducible numbers, frozen before the swap begins                                                                                                                                                                                                                                                 |
+| Comparison instrument           | `tools/parity.mjs` (from M1)                    | Test-only dual-pipeline differ, deleted at M7                                                                                                                                                                                                                                                       |
 
 ## Stages
 
@@ -50,7 +50,7 @@ These are not preferences. They hold for every stage.
 | **M4 Action packaging**               | Single-file Node 24 bundle, per-source digest manifest, no runtime `npm ci`; contract unchanged                                                                                           | Contract test passes; the bundled Action and the current composite Action produce the same output for one workspace; verified in an isolated worktree with a local `uses:` reference; no deployment, no tag | 15%    | 1       |
 | **M5 Minimal UI wrapper** (abortable) | `ui/hiccup.eli`, `ui/store.eli`, `ui/server.eli`                                                                                                                                          | Probe: SSR plus hydration with no mismatch; measured difference against the M0 numbers. If it does not beat them, record that and stop before M6                                                            | 20%    | ≤2      |
 | **M6 UI migration**                   | App, layout, bio, seo and comments rewritten through `ui/`; CSS unchanged                                                                                                                 | Normalized DOM diff is empty; visual comparison passes; the Vite adapter still bundles the client with React Refresh in development                                                                         | 15%    | 1       |
-| **M7 Acceptance freeze**              | Write SAOS's own acceptance into the repository; delete the temporary comparison tooling                                                                                                  | The full suite passes on a fixed source identity; no new tag; both manifests still read `0.0.1`; the list of things _not_ done is explicit                                                                  | 7%     | 1       |
+| **M7 Acceptance freeze**              | Write bio's own acceptance into the repository; delete the temporary comparison tooling                                                                                                   | The full suite passes on a fixed source identity; no new tag; both manifests still read `0.0.1`; the list of things _not_ done is explicit                                                                  | 7%     | 1       |
 
 Weights sum to 100%. The whole roadmap is eight to nine commits.
 
@@ -110,7 +110,7 @@ rediscovered at cost.
 Nothing in this roadmap publishes, so this blocks no stage. It must be
 resolved before any release that ships the M4 bundle.
 
-The Eliscript package is GPL-3.0-or-later. SAOS is 0PL. The M4 single-file
+The Eliscript package is GPL-3.0-or-later. bio is 0PL. The M4 single-file
 bundle inlines the Eliscript runtime into a distributed Action artifact, which
 is distributing GPL-licensed code from a differently licensed project.
 Resolving it is a decision for the project owner: a separate grant for the

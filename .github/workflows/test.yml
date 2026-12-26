@@ -27,9 +27,9 @@ jobs:
         uses: ./
         with:
           content: examples/basic/content/blog
-          config: examples/basic/saos.config.mjs
+          config: examples/basic/bio.config.mjs
           public: examples/basic/static
-          output: .saos-action-test
+          output: .bio-action-test
       - name: Verify generated output
         shell: bash
-        run: test -f .saos-action-test/index.html
+        run: test -f .bio-action-test/index.html

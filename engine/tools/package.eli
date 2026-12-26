@@ -8,7 +8,7 @@
 ;; cannot be inlined into one file, so a packaging run records that fact in the
 ;; artifact instead of producing a bundle that only looks self-contained.
 
-(module saos.tools.package
+(module bio.tools.package
   (import "node:child_process" spawnSync)
   (import "node:crypto" createHash)
   (import "node:fs"
@@ -23,7 +23,7 @@
   (defconst console-error (js* "((message) => { console.error(message); })"))
   (defconst set-exit-code (js* "((code) => { process.exitCode = code; })"))
 
-  (defconst artifact-format "saos-action-artifact")
+  (defconst artifact-format "bio-action-artifact")
   (defconst artifact-version 1)
   (defconst node-runtime "node24")
   (defconst external-packages (js-array "vite"))
@@ -81,7 +81,7 @@
           (funcall console-error (str "package: " command " exited with "
                                       (get result :status 1)))
           (funcall console-error (get result :stderr ""))
-          (throw (js-object :code "SAOS-PACKAGE-001"
+          (throw (js-object :code "BIO-PACKAGE-001"
                             :message (str command " failed")))))
       (get result :stdout "")))
 
@@ -90,7 +90,7 @@
       (while (< index (get forbidden-patterns :length))
         (let ((pattern (js-nth index forbidden-patterns)))
           (when (js-call text :includes pattern)
-            (throw (js-object :code "SAOS-PACKAGE-002"
+            (throw (js-object :code "BIO-PACKAGE-002"
                               :message (str label " contains " pattern)))))
         (setq index (1+ index)))))
 
@@ -164,7 +164,7 @@
         (writeFileSync
           (Path/join directory "artifact.json")
           (str (funcall json-stringify artifact nil 2) "\n"))
-        (print (str "SAOS packaged "
+        (print (str "bio packaged "
                     (get artifact :entryBytes)
                     " bytes from "
                     (get sources :length)

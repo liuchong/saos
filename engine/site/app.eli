@@ -1,6 +1,6 @@
 ;; The page shell, ported from src/App.jsx.
 
-(module saos.site.app
+(module bio.site.app
   (import "../support/host.eli" array? or-value truthy?)
   (import "../support/paths.eli" with-base-path strip-base-path)
   (import "../ui/element.eli" h h-keyed)
@@ -262,6 +262,6 @@
          (h "meta"
             (js-object
               :name "generator"
-              :content "SAOS (Eliscript engine)")))))
+              :content "bio (Eliscript engine)")))))
 
   (export App PageHead Link resolve-page normalize-pathname))

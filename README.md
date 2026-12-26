@@ -1,10 +1,8 @@
-# SAOS
-
-**Sites Are Open Source.**
+# bio
 
 > 网站可以简单，但一定要骚。
 
-SAOS is a source-first blog generator packaged as a GitHub Action. Its
+bio is a source-first blog generator packaged as a GitHub Action. Its
 generator is written in [Eliscript](https://github.com/liuchong/eliscript) and
 compiled by the Action; it builds Markdown and MDX from your repository,
 renders React on the server, and produces a static site ready for GitHub Pages.
@@ -41,7 +39,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
-      - uses: liuchong/saos@v1.0.2
+      - uses: liuchong/bio@master
       - uses: actions/upload-pages-artifact@v4
         with:
           path: dist
@@ -58,7 +56,7 @@ jobs:
         uses: actions/deploy-pages@v4
 ```
 
-The workflow consumes `content/blog`, `saos.config.mjs`, and `static` by
+The workflow consumes `content/blog`, `bio.config.mjs`, and `static` by
 default.
 
 ## Write
@@ -96,7 +94,7 @@ see [SEO](#seo) below.
 
 ## Configure
 
-`saos.config.mjs` exports a plain object:
+`bio.config.mjs` exports a plain object:
 
 ```js
 export default {
@@ -144,15 +142,15 @@ export default {
 | `theme`                                       | Theme preset name (`classic`, `paper`, `ink`, `midnight`, `forest`, `nordic`, `terminal`, `sunset`, `obsidian`, `brutalist`) or `{ name, switcher, tokens, css, cssFile }` (`switcher` is `false` by default; pass `true` for all 10 presets or an array of preset names), or `false` for none                                                                                                                                                                                 |
 | `manifest`                                    | `shortName`, `backgroundColor`, `display`, `icons`, or `false` for no web manifest                                                                                                                                                                                                                                                                                                                                                                                             |
 
-Giscus comments are optional. When configured, SAOS maps each page pathname to
+Giscus comments are optional. When configured, bio maps each page pathname to
 its discussion and keeps the comment thread attached to the article.
 
-Every page carries `<meta name="generator" content="SAOS (Eliscript engine)">`,
+Every page carries `<meta name="generator" content="bio (Eliscript engine)">`,
 so a built site says which engine produced it.
 
 ### SEO
 
-When `siteUrl` is set, SAOS emits canonical links, `sitemap.xml`, Open Graph and
+When `siteUrl` is set, bio emits canonical links, `sitemap.xml`, Open Graph and
 Twitter tags, and JSON-LD for the website, author, articles, and breadcrumbs.
 The home page title is `seo.homeTitle` (falling back to `title`); article titles
 are `<article title> · <site title>`. `description` is the home meta description
@@ -169,7 +167,7 @@ existing `author.link` is included in `sameAs` automatically. A post can set
 `updated` (for `dateModified` and sitemap `lastmod`), `keywords`, `image`, and
 `imageAlt`; the site-level image is used when a post has none.
 
-Pages that are not found carry `noindex`. Without a custom `robots.txt`, SAOS
+Pages that are not found carry `noindex`. Without a custom `robots.txt`, bio
 writes one with the sitemap URL; a `robots.txt` in the public directory is
 preserved.
 
@@ -178,7 +176,7 @@ preserved.
 | Input          | Default             | Purpose                                |
 | -------------- | ------------------- | -------------------------------------- |
 | `content`      | `content/blog`      | Markdown and MDX directory             |
-| `config`       | `saos.config.mjs`   | Site configuration module              |
+| `config`       | `bio.config.mjs`    | Site configuration module              |
 | `public`       | `static`            | Static files copied to the output root |
 | `output`       | `dist`              | Generated site directory               |
 | `base`         | config value or `/` | URL prefix for Project Pages           |

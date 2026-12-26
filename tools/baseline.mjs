@@ -1,4 +1,4 @@
-// SAOS baseline harness.
+// bio baseline harness.
 //
 // The Eliscript engine swap is only credible against numbers, so this tool
 // freezes what the current JavaScript engine does: how long a build takes,
@@ -172,7 +172,7 @@ const measureBuild = async ({ runs, warmup, workspace }) => {
   )
 
   const build = async label => {
-    const outputDir = await fs.mkdtemp(path.join(os.tmpdir(), "saos-baseline-"))
+    const outputDir = await fs.mkdtemp(path.join(os.tmpdir(), "bio-baseline-"))
     const started = process.hrtime.bigint()
     const result = await buildWorkspace({
       workspace: workspaceRoot,
@@ -310,12 +310,12 @@ const startStaticServer = async (root, basePath) => {
 }
 
 const instrumentPage = () => {
-  window.__saosBaseline = { longTasks: [] }
+  window.__bioBaseline = { longTasks: [] }
 
   try {
     new PerformanceObserver(list => {
       for (const entry of list.getEntries()) {
-        window.__saosBaseline.longTasks.push({
+        window.__bioBaseline.longTasks.push({
           start: entry.startTime,
           duration: entry.duration,
         })
@@ -390,7 +390,7 @@ const measurePage = async ({ basePath, browser, origin, target, runs }) => {
           name: entry.name,
           bytes: entry.decodedBodySize || entry.transferSize || 0,
         }))
-      const longTasks = window.__saosBaseline.longTasks
+      const longTasks = window.__bioBaseline.longTasks
 
       return {
         dcl: navigation ? navigation.domContentLoadedEventEnd : null,
@@ -475,7 +475,7 @@ const report = ({ artifacts, browser, buildMs, options, timings }) => {
   const lines = []
 
   lines.push("")
-  lines.push("SAOS baseline")
+  lines.push("bio baseline")
   lines.push(`  workspace: ${options.workspace}`)
   lines.push(`  node:      ${process.version}`)
   lines.push("")

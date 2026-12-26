@@ -5,7 +5,7 @@
 ;; build that produces the assets. Page composition arrives with the UI port,
 ;; because it needs a renderer that does not exist yet.
 
-(module saos.builder.site
+(module bio.builder.site
   (import "node:fs"
           copyFileSync existsSync mkdirSync readdirSync rmSync statSync
           writeFileSync)

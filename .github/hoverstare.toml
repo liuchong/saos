@@ -8,7 +8,7 @@ severity_threshold = "medium"
 report_coverage = true
 rule_packs = true
 status_checks = true
-ignore = ["dist/**", ".blog-build/**", ".saos-build/**", ".cache/**", "public/**"]
+ignore = ["dist/**", ".blog-build/**", ".bio-build/**", ".cache/**", "public/**"]
 
 thinking = "enabled"
 reasoning_effort = "medium"

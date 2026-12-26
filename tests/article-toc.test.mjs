@@ -40,7 +40,7 @@ const compileEngine = () => {
 }
 
 const buildFixtureSite = async configSource => {
-  const workspace = await fs.mkdtemp(path.join(os.tmpdir(), "saos-toc-ws-"))
+  const workspace = await fs.mkdtemp(path.join(os.tmpdir(), "bio-toc-ws-"))
   const blogDir = path.join(workspace, "content", "blog")
 
   await fs.mkdir(path.join(blogDir, "rich-post"), { recursive: true })
@@ -135,9 +135,9 @@ Just a short paragraph without headings.
 `,
   )
 
-  await fs.writeFile(path.join(workspace, "saos.config.mjs"), configSource)
+  await fs.writeFile(path.join(workspace, "bio.config.mjs"), configSource)
 
-  const output = await fs.mkdtemp(path.join(os.tmpdir(), "saos-toc-out-"))
+  const output = await fs.mkdtemp(path.join(os.tmpdir(), "bio-toc-out-"))
   const run = spawnSync(
     process.execPath,
     [
@@ -246,7 +246,7 @@ test("article TOC renders opposite the sidebar, tracks scroll, flips with theme 
       path.join(disabledSite.output, "rich-post", "index.html"),
       "utf8",
     )
-    assert.doesNotMatch(disabledHtml, /id="saos-article-toc"/)
+    assert.doesNotMatch(disabledHtml, /id="bio-article-toc"/)
     assert.match(disabledHtml, /id="第一节-overview"/)
     assert.match(disabledHtml, /id="custom-anchor"/)
 
@@ -264,12 +264,12 @@ test("article TOC renders opposite the sidebar, tracks scroll, flips with theme 
       path.join(defaultSite.output, "index.html"),
       "utf8",
     )
-    assert.doesNotMatch(homeHtml, /id="saos-article-toc"/)
+    assert.doesNotMatch(homeHtml, /id="bio-article-toc"/)
     const plainHtml = await fs.readFile(
       path.join(defaultSite.output, "plain-post", "index.html"),
       "utf8",
     )
-    assert.doesNotMatch(plainHtml, /id="saos-article-toc"/)
+    assert.doesNotMatch(plainHtml, /id="bio-article-toc"/)
 
     // 4. Browser verification across viewports, themes, clicks, scroll spy, and collapse
     server = await serve(defaultSite.output)
@@ -290,9 +290,9 @@ test("article TOC renders opposite the sidebar, tracks scroll, flips with theme 
     await page.goto(`${server.origin}/rich-post/`, { waitUntil: "networkidle" })
 
     const initialState = await page.evaluate(() => {
-      const sidebar = document.querySelector("#saos-sidebar")
+      const sidebar = document.querySelector("#bio-sidebar")
       const main = document.querySelector("main")
-      const toc = document.querySelector("#saos-article-toc")
+      const toc = document.querySelector("#bio-article-toc")
       const links = [...toc.querySelectorAll(".toc-link")].map(a => ({
         text: a.textContent,
         href: a.getAttribute("href"),
@@ -332,11 +332,11 @@ test("article TOC renders opposite the sidebar, tracks scroll, flips with theme 
     assert.equal(initialState.links[2].depthClass, "toc-item toc-depth-2")
 
     // Switch to right-sidebar theme (paper) and confirm TOC flips to the left
-    await page.selectOption("#saos-theme-select", "paper")
+    await page.selectOption("#bio-theme-select", "paper")
     const flipped = await page.evaluate(() => {
-      const sidebar = document.querySelector("#saos-sidebar")
+      const sidebar = document.querySelector("#bio-sidebar")
       const main = document.querySelector("main")
-      const toc = document.querySelector("#saos-article-toc")
+      const toc = document.querySelector("#bio-article-toc")
       const sbRect = sidebar.getBoundingClientRect()
       const mainRect = main.getBoundingClientRect()
       const tocRect = toc.getBoundingClientRect()
@@ -353,7 +353,7 @@ test("article TOC renders opposite the sidebar, tracks scroll, flips with theme 
     assert.equal(flipped.orderOk, true)
 
     // Switch back to classic, click #custom-anchor link, verify jump and active marker
-    await page.selectOption("#saos-theme-select", "classic")
+    await page.selectOption("#bio-theme-select", "classic")
     await page.click('.toc-link[href="#custom-anchor"]')
     await page.waitForTimeout(150)
     const afterClick = await page.evaluate(() => ({
@@ -386,7 +386,7 @@ test("article TOC renders opposite the sidebar, tracks scroll, flips with theme 
     const afterCollapse = await page.evaluate(() => ({
       hidden: document.documentElement.getAttribute("data-sidebar-hidden"),
       tocVisible:
-        getComputedStyle(document.querySelector("#saos-article-toc"))
+        getComputedStyle(document.querySelector("#bio-article-toc"))
           .visibility === "visible",
     }))
     assert.deepEqual(afterCollapse, { hidden: "true", tocVisible: true })
@@ -395,7 +395,7 @@ test("article TOC renders opposite the sidebar, tracks scroll, flips with theme 
     // Check h3-only post has flat depth-0 items
     await page.goto(`${server.origin}/h3-only/`, { waitUntil: "networkidle" })
     const h3Levels = await page.evaluate(() =>
-      [...document.querySelectorAll("#saos-article-toc .toc-item")].map(
+      [...document.querySelectorAll("#bio-article-toc .toc-item")].map(
         li => li.className,
       ),
     )
@@ -404,7 +404,7 @@ test("article TOC renders opposite the sidebar, tracks scroll, flips with theme 
     // Check MDX post also produces anchors and TOC
     await page.goto(`${server.origin}/mdx-post/`, { waitUntil: "networkidle" })
     const mdxLinks = await page.evaluate(() =>
-      [...document.querySelectorAll("#saos-article-toc .toc-link")].map(a =>
+      [...document.querySelectorAll("#bio-article-toc .toc-link")].map(a =>
         a.getAttribute("href"),
       ),
     )
@@ -418,7 +418,7 @@ test("article TOC renders opposite the sidebar, tracks scroll, flips with theme 
       })
       const layout = await page.evaluate(() => {
         const toc = document
-          .querySelector("#saos-article-toc")
+          .querySelector("#bio-article-toc")
           .getBoundingClientRect()
         const main = document.querySelector("main").getBoundingClientRect()
         return {

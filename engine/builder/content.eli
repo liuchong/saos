@@ -4,7 +4,7 @@
 ;; The builder owns the filesystem. The renderer that consumes this model in
 ;; M2 receives plain data and is given no filesystem or network authority.
 
-(module saos.builder.content
+(module bio.builder.content
   (import "node:fs" readdirSync readFileSync)
   (import "node:path" :as Path)
   (import "../support/fields.eli" parse-markdown-file)

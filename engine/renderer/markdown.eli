@@ -4,7 +4,7 @@
 ;; rendered HTML has one implementation behind it. Only the wiring and the
 ;; wrapper transformer are Eliscript.
 
-(module saos.renderer.markdown
+(module bio.renderer.markdown
   (import "unified" unified)
   (import "remark-parse" :default remark-parse)
   (import "remark-gfm" :default remark-gfm)

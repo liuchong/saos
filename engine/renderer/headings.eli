@@ -5,7 +5,7 @@
 ;; visible h2-h6 headings (preserving any explicit `id` already present), and
 ;; collects TOC entries within the configured depth range.
 
-(module saos.renderer.headings
+(module bio.renderer.headings
   (import "../support/host.eli" absent? array? or-value truthy?)
 
   (defconst has-own (js* "((object, key) => Object.prototype.hasOwnProperty.call(object, key))"))

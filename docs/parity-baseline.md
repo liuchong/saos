@@ -84,12 +84,12 @@ misleading.
    roughly 50 ms on their own, and every page reports 53-56 ms. It can show a
    large regression and only a small improvement. It is a coarse instrument.
 2. **There is no interaction baseline.** No page produces a single long task, so
-   there is nothing on a SAOS page today whose interaction latency could be
+   there is nothing on a bio page today whose interaction latency could be
    measured: the client hydrates a static document and then does nothing. The
    original plan expected an interaction-latency baseline for the comments page;
    that expectation does not hold, because comments are rendered by a
    third-party script and require the network. M5's comparison must therefore
-   use a probe that carries real client state, and no SAOS-wide claim may be
+   use a probe that carries real client state, and no bio-wide claim may be
    derived from that probe.
 3. **`buildMs` is a warm-cache number, and asset hashes move with that cache.**
    Vite's dependency optimization makes the first build several times slower,

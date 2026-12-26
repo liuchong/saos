@@ -537,11 +537,11 @@ ol > li:last-child .post-list-item {
   margin: var(--spacing-0);
 }
 
-.saos-highlight {
+.bio-highlight {
   margin-bottom: var(--spacing-8);
 }
 
-.saos-highlight pre {
+.bio-highlight pre {
   border: var(--border-width) solid var(--color-accent);
   border-radius: var(--radius-md);
   box-shadow: var(--shadow-card);

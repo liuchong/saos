@@ -4,7 +4,7 @@
 ;; person, environment variables for a workflow. Everything after that is one
 ;; code path, so the Action cannot drift from the command line.
 
-(module saos.builder.build
+(module bio.builder.build
   (import "node:fs" mkdirSync renameSync rmSync writeFileSync)
   (import "node:path" :as Path)
   (import "node:url" fileURLToPath)
@@ -73,8 +73,8 @@
            (engine-root (Path/resolve (or (get options :engineRoot)
                                           (default-engine-root))))
            (content-dir (resolve-option options "content" workspace "content/blog"))
-           (config (or (get options :config) "saos.config.mjs"))
-           (config-path (resolve-option options "config" workspace "saos.config.mjs"))
+           (config (or (get options :config) "bio.config.mjs"))
+           (config-path (resolve-option options "config" workspace "bio.config.mjs"))
            (public-dir (resolve-option options "public" workspace "static"))
            (output-dir (Path/resolve workspace (or (get options :output) "dist")))
            (base (or (get options :base) ""))

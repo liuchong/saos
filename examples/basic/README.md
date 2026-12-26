@@ -1,6 +1,6 @@
 # Basic Example
 
-This directory behaves like a content-only repository using SAOS as a remote
+This directory behaves like a content-only repository using bio as a remote
 GitHub Action. It covers Markdown, MDX, post-local assets, site configuration,
 Giscus configuration, and deployment below a URL base path.
 

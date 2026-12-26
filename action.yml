@@ -1,4 +1,4 @@
-name: SAOS Blog
+name: bio
 description: Build a source-first React blog from Markdown or MDX.
 author: Liu Chong
 
@@ -14,7 +14,7 @@ inputs:
   config:
     description: Site configuration module, relative to the workspace.
     required: false
-    default: saos.config.mjs
+    default: bio.config.mjs
   public:
     description: Static asset directory, relative to the workspace.
     required: false
@@ -48,7 +48,7 @@ runs:
       with:
         node-version: ${{ inputs.node-version }}
 
-    - name: Install SAOS
+    - name: Install bio
       shell: bash
       run: npm ci --ignore-scripts --no-audit --no-fund --prefix "$GITHUB_ACTION_PATH"
 
@@ -63,11 +63,11 @@ runs:
       id: build
       shell: bash
       env:
-        SAOS_WORKSPACE: ${{ github.workspace }}
-        SAOS_CONTENT: ${{ inputs.content }}
-        SAOS_CONFIG: ${{ inputs.config }}
-        SAOS_PUBLIC: ${{ inputs.public }}
-        SAOS_OUTPUT: ${{ inputs.output }}
-        SAOS_BASE: ${{ inputs.base }}
+        BIO_WORKSPACE: ${{ github.workspace }}
+        BIO_CONTENT: ${{ inputs.content }}
+        BIO_CONFIG: ${{ inputs.config }}
+        BIO_PUBLIC: ${{ inputs.public }}
+        BIO_OUTPUT: ${{ inputs.output }}
+        BIO_BASE: ${{ inputs.base }}
         GITHUB_ACTION_PATH: ${{ github.action_path }}
       run: node "$GITHUB_ACTION_PATH/dist/engine/action/main.mjs"

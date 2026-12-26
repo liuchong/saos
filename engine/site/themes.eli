@@ -2,10 +2,10 @@
 ;;
 ;; Browser-safe: must stay free of node:* imports so Vite can bundle it.
 
-(module saos.site.themes
+(module bio.site.themes
   (import "../support/host.eli" array? truthy?)
 
-  (defconst theme-storage-key "saos-theme")
+  (defconst theme-storage-key "bio-theme")
 
   (defconst theme-names
     (js-array

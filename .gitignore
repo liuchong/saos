@@ -59,7 +59,7 @@ typings/
 public
 dist
 .blog-build
-.saos-build
+.bio-build
 
 # Mac files
 .DS_Store

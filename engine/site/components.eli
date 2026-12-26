@@ -5,7 +5,7 @@
 ;; in that wrapper, and calling a component directly would run it inside its
 ;; parent's render.
 
-(module saos.site.components
+(module bio.site.components
   (import "react" useEffect useRef useState)
   (import "../support/host.eli" array? or-value truthy?)
   (import "../support/paths.eli" external-url? with-base-path)
@@ -21,7 +21,7 @@
           structured-data)
   (import "./themes.eli" theme-label theme-layouts theme-storage-key)
 
-  (defconst sidebar-storage-key "saos-sidebar-hidden")
+  (defconst sidebar-storage-key "bio-sidebar-hidden")
   (defconst set-timer (js* "setTimeout"))
   (defconst clear-timer (js* "clearTimeout"))
   (defconst now-ms (js* "(() => Date.now())"))
@@ -494,7 +494,7 @@
           (if (= (get rendered :length) 0)
               nil
             (h "aside"
-               (js-object :id "saos-sidebar" :className "site-sidebar" :aria-label "Sidebar")
+               (js-object :id "bio-sidebar" :className "site-sidebar" :aria-label "Sidebar")
                (h "div" (js-object :className "site-sidebar-inner") rendered)))))))
 
   (defun resolve-sidebar-side (sidebar-pos theme-name)
@@ -518,7 +518,7 @@
           (if zh "收起左侧边栏 ←" "Hide left sidebar ←")))))
 
   (defun in-sidebar-corridor? (doc x y)
-    (let ((aside-el (js-call doc :getElementById "saos-sidebar")))
+    (let ((aside-el (js-call doc :getElementById "bio-sidebar")))
       (if (not (truthy? aside-el))
           false
         (let ((rect (js-call aside-el :getBoundingClientRect)))
@@ -554,7 +554,7 @@
            :className "sidebar-toggle"
            :aria-label label
            :aria-expanded (not hidden)
-           :aria-controls "saos-sidebar"
+           :aria-controls "bio-sidebar"
            :title label
            :data-tooltip label
            :onClick (get props :onToggle))
@@ -725,7 +725,7 @@
                               (h "a" link-props (get entry :text)))))
           (setq index (1+ index)))
         (h "aside"
-           (js-object :id "saos-article-toc" :className "article-toc" :aria-label toc-title)
+           (js-object :id "bio-article-toc" :className "article-toc" :aria-label toc-title)
            (h "div"
               (js-object :className "article-toc-inner")
               (h "nav"
@@ -784,7 +784,7 @@
              (js-object :className "theme-switcher")
              (h "select"
                 (js-object
-                  :id "saos-theme-select"
+                  :id "bio-theme-select"
                   :className "theme-switcher-select"
                   :aria-label "Theme"
                   :title "Theme"
@@ -800,7 +800,7 @@
           links
         (js-array
           (js-object
-            :label (or-value (get (get site :footer) :label) "SAOS")
+            :label (or-value (get (get site :footer) :label) "bio")
             :href (get (get site :footer) :href))))))
 
   (defun Layout (props)
@@ -900,10 +900,10 @@
                        (lambda ()
                          (when has-sidebar
                            (setq last-sidebar-top
-                                 (funcall sync-element-top "saos-sidebar" "--sidebar-viewport-top" last-sidebar-top)))
+                                 (funcall sync-element-top "bio-sidebar" "--sidebar-viewport-top" last-sidebar-top)))
                          (when has-toc
                            (setq last-toc-top
-                                 (funcall sync-element-top "saos-article-toc" "--toc-viewport-top" last-toc-top)))))
+                                 (funcall sync-element-top "bio-article-toc" "--toc-viewport-top" last-toc-top)))))
                      (passive-opts (js-object :passive t)))
                 (funcall sync-viewport-top)
                 (js-call win :addEventListener "scroll" sync-viewport-top passive-opts)
@@ -934,7 +934,7 @@
                            (put reveal-timer-ref :current nil))))
                      (pointer-inside-sidebar?
                        (lambda ()
-                         (let ((aside-el (js-call doc :getElementById "saos-sidebar"))
+                         (let ((aside-el (js-call doc :getElementById "bio-sidebar"))
                                (pos (get last-pointer-ref :current)))
                            (or (and (truthy? aside-el)
                                     (truthy? (get aside-el :matches))
@@ -986,7 +986,7 @@
                                (when (not (funcall is-mobile?))
                                  (put leave-pending-ref :current false)
                                  (funcall schedule-hide auto-hide-timeout))))
-                           (aside-el (js-call doc :getElementById "saos-sidebar"))
+                           (aside-el (js-call doc :getElementById "bio-sidebar"))
                            (on-focus-out
                              (lambda (event)
                                (let ((related (get event :relatedTarget)))

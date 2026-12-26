@@ -4,10 +4,10 @@
 ;; own. It is a unified plugin: the exported function returns the transformer,
 ;; exactly as the JavaScript original does.
 
-(module saos.renderer.code-blocks
+(module bio.renderer.code-blocks
   (import "../support/host.eli" absent? array?)
 
-  (defconst highlight-class "saos-highlight")
+  (defconst highlight-class "bio-highlight")
 
   (defun has-class-name (node name)
     (let* ((properties (if (absent? node) nil (get node :properties)))

@@ -3,7 +3,7 @@
 ;; One place that names how a tree becomes text, so the page layer and the
 ;; hydration entry agree about which renderer produced a document.
 
-(module saos.ui.server
+(module bio.ui.server
   (import "react-dom/server" renderToStaticMarkup renderToString)
 
   (defun static-markup (element) (renderToStaticMarkup element))

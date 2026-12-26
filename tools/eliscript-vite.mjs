@@ -32,7 +32,7 @@ export const eliscript = (options = {}) => {
     options.compiler ?? path.join(repositoryRoot, "node_modules", ".bin", "eliscript")
 
   return {
-    name: "saos-eliscript",
+    name: "bio-eliscript",
     enforce: "pre",
 
     async transform(_source, id) {
@@ -46,7 +46,7 @@ export const eliscript = (options = {}) => {
 
       // A private directory per transform: concurrent transforms must not
       // write over each other's module or map.
-      const directory = fs.mkdtempSync(path.join(os.tmpdir(), "saos-eli-"))
+      const directory = fs.mkdtempSync(path.join(os.tmpdir(), "bio-eli-"))
       const output = path.join(directory, "module.mjs")
 
       try {

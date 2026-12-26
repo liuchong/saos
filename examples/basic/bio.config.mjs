@@ -1,5 +1,5 @@
 export default {
-  title: "SAOS Example",
+  title: "bio Example",
   description: "A small source-first blog.",
   siteUrl: "https://example.com",
   basePath: "/journal/",
@@ -9,12 +9,12 @@ export default {
   },
   comments: {
     provider: "giscus",
-    repo: "example/saos-site",
+    repo: "example/bio-site",
     repoId: "example-repository-id",
     category: "Comments",
     categoryId: "example-category-id",
   },
   footer: {
-    links: [{ label: "SAOS", href: "https://github.com/liuchong/saos" }],
+    links: [{ label: "bio", href: "https://github.com/liuchong/bio" }],
   },
 }

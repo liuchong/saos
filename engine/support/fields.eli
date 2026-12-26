@@ -3,7 +3,7 @@
 ;; The delimiter pattern is the same one the JavaScript engine uses, including
 ;; its tolerance for CRLF and for a document that ends with the fence.
 
-(module saos.support.fields
+(module bio.support.fields
   (import "yaml" parse)
   (import "./host.eli" truthy?)
 

@@ -67,7 +67,7 @@ const walk = async root => {
 test("the corpus renders what it rendered before", async () => {
   build()
 
-  const output = await fs.mkdtemp(path.join(os.tmpdir(), "saos-render-"))
+  const output = await fs.mkdtemp(path.join(os.tmpdir(), "bio-render-"))
 
   try {
     const run = spawnSync(

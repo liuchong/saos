@@ -4,7 +4,7 @@
 ;; body, runs it against the React JSX runtime, and renders it to static
 ;; markup with the same calls the JavaScript engine makes.
 
-(module saos.renderer.mdx
+(module bio.renderer.mdx
   (import "@mdx-js/mdx" compile run)
   (import "react/jsx-runtime" :as runtime)
   (import "react-dom/server" renderToStaticMarkup)

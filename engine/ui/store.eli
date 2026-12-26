@@ -9,7 +9,7 @@
 ;; reference re-renders when that reference changes, and the components around
 ;; it do not.
 
-(module saos.ui.store
+(module bio.ui.store
   (import "react" useSyncExternalStore)
 
   (defun atom (initial)

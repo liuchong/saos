@@ -5,7 +5,7 @@
 ;; published contract of this Action and do not change here: the Action moved
 ;; from a composite of shell steps to one program, and nothing else moved.
 
-(module saos.action.main
+(module bio.action.main
   (import "node:fs" appendFileSync)
   (import "node:path" :as Path)
   (import "../builder/build.eli" build-workspace)
@@ -27,20 +27,20 @@
         (appendFileSync target (str name "=" value "\n")))))
 
   (defasync main ()
-    (let* ((workspace (setting "SAOS_WORKSPACE" (js* "process.cwd()")))
+    (let* ((workspace (setting "BIO_WORKSPACE" (js* "process.cwd()")))
            (result (await (build-workspace
                             (js-object
                               :workspace workspace
                               :engineRoot (setting "GITHUB_ACTION_PATH"
-                                                   (Path/join workspace ".saos-engine"))
-                              :content (setting "SAOS_CONTENT" "content/blog")
-                              :config (setting "SAOS_CONFIG" "saos.config.mjs")
-                              :public (setting "SAOS_PUBLIC" "static")
-                              :output (setting "SAOS_OUTPUT" "dist")
-                              :base (setting "SAOS_BASE" ""))))))
+                                                   (Path/join workspace ".bio-engine"))
+                              :content (setting "BIO_CONTENT" "content/blog")
+                              :config (setting "BIO_CONFIG" "bio.config.mjs")
+                              :public (setting "BIO_PUBLIC" "static")
+                              :output (setting "BIO_OUTPUT" "dist")
+                              :base (setting "BIO_BASE" ""))))))
       (write-output "output-path" (get result :outputDir))
       (write-output "post-count" (get result :postCount))
-      (print (str "SAOS built "
+      (print (str "bio built "
                   (get result :postCount)
                   " post(s) into "
                   (Path/relative (get result :workspace) (get result :outputDir))))))

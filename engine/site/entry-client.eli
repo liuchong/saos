@@ -4,7 +4,7 @@
 ;; carries them, and a server rendered document is hydrated rather than
 ;; replaced.
 
-(module saos.site.entry-client
+(module bio.site.entry-client
   (import "@fontsource-variable/montserrat")
   (import "@fontsource/merriweather")
   (import "./styles/normalize.css")
@@ -22,13 +22,13 @@
   (defconst error-value (js* "((message) => new Error(message))"))
   (defconst console-value (js* "console"))
   (defconst load-module (js* "((path) => import(/* @vite-ignore */ path))"))
-  (defconst dev-data-path "../../.saos-build/data.json")
+  (defconst dev-data-path "../../.bio-build/data.json")
 
   (defun mount-node () (js-call document-value :getElementById "root"))
 
   (defasync page-data ()
-    (if (truthy? (get window-value "__SAOS_PAGE_DATA__"))
-        (get window-value "__SAOS_PAGE_DATA__")
+    (if (truthy? (get window-value "__BIO_PAGE_DATA__"))
+        (get window-value "__BIO_PAGE_DATA__")
       (if is-development
           ;; Development reads the staging data the prepare step wrote, which
           ;; is what the JavaScript entry does as well. The specifier goes
@@ -38,7 +38,7 @@
             (resolve-page
               (get (get window-value :location) :pathname)
               (get module :default)))
-        (throw (funcall error-value "SAOS page data is missing")))))
+        (throw (funcall error-value "bio page data is missing")))))
 
   (defasync render ()
     (let ((node (mount-node)))

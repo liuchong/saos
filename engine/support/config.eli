@@ -3,7 +3,7 @@
 ;; The merge order is part of the contract: the engine must produce the same
 ;; object, with the same keys, as the JavaScript engine it replaces.
 
-(module saos.support.config
+(module bio.support.config
   (import "node:fs" existsSync readFileSync)
   (import "node:path" :as Path)
   (import "node:url" pathToFileURL)
@@ -27,7 +27,7 @@
 
   (defun default-site-config ()
     (js-object
-      :title "SAOS Blog"
+      :title "bio"
       :description "A source-first blog."
       :siteUrl ""
       :basePath "/"
@@ -42,12 +42,12 @@
       :comments nil
       :footer
       (js-object
-        :label "SAOS"
-        :href "https://github.com/liuchong/saos")
+        :label "bio"
+        :href "https://github.com/liuchong/bio")
       :rss (js-object)
       :manifest
       (js-object
-        :shortName "SAOS"
+        :shortName "bio"
         :backgroundColor "#ffffff"
         :display "minimal-ui"
         :icons (js-array))))

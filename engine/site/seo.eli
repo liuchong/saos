@@ -3,7 +3,7 @@
 ;; Everything here is derived from the site and page models, so the server
 ;; renderer, the development entry, and Google's crawler see the same meaning.
 
-(module saos.site.seo
+(module bio.site.seo
   (import "../support/host.eli" array? or-value truthy?)
   (import "../support/paths.eli" external-url? with-base-path)
 

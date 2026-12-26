@@ -4,7 +4,7 @@
 ;; string. The display form keeps the captured day text as written, which is
 ;; why the day is never converted to a number.
 
-(module saos.support.dates
+(module bio.support.dates
   (import "./host.eli" truthy?)
 
   (defconst string-of (js* "String"))

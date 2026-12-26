@@ -40,7 +40,7 @@ const buildSite = async () => {
 
   assert.equal(build.status, 0, `${build.stdout}\n${build.stderr}`)
 
-  const output = await fs.mkdtemp(path.join(os.tmpdir(), "saos-site-"))
+  const output = await fs.mkdtemp(path.join(os.tmpdir(), "bio-site-"))
   const run = spawnSync(
     process.execPath,
     [
@@ -125,7 +125,7 @@ test("every built page loads, hydrates and resolves its links", async () => {
 
       // The client script ran: the page data the engine injected is readable.
       const pageData = await page.evaluate(
-        () => typeof window.__SAOS_PAGE_DATA__,
+        () => typeof window.__BIO_PAGE_DATA__,
       )
 
       assert.equal(pageData, "object", target)

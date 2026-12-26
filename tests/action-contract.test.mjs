@@ -37,7 +37,7 @@ const buildEngine = () => {
 }
 
 const workspaceCopy = async () => {
-  const target = await fs.mkdtemp(path.join(os.tmpdir(), "saos-action-"))
+  const target = await fs.mkdtemp(path.join(os.tmpdir(), "bio-action-"))
 
   await fs.cp(path.join(repositoryRoot, "examples", "basic"), target, {
     recursive: true,
@@ -91,11 +91,11 @@ const runAction = (workspaceRoot, environment) => {
   // is this repository must not leave a file in it.
   const outputs = path.join(
     os.tmpdir(),
-    `saos-outputs-${Math.random().toString(36).slice(2)}.txt`,
+    `bio-outputs-${Math.random().toString(36).slice(2)}.txt`,
   )
 
   const entry =
-    environment.SAOS_ACTION_ENTRY ??
+    environment.BIO_ACTION_ENTRY ??
     path.join(repositoryRoot, "dist", "engine", "action", "main.mjs")
 
   const result = spawnSync(process.execPath, [entry], {
@@ -105,12 +105,12 @@ const runAction = (workspaceRoot, environment) => {
       ...process.env,
       GITHUB_ACTION_PATH: repositoryRoot,
       GITHUB_OUTPUT: outputs,
-      SAOS_WORKSPACE: workspaceRoot,
-      SAOS_CONTENT: undefined,
-      SAOS_CONFIG: undefined,
-      SAOS_PUBLIC: undefined,
-      SAOS_OUTPUT: undefined,
-      SAOS_BASE: undefined,
+      BIO_WORKSPACE: workspaceRoot,
+      BIO_CONTENT: undefined,
+      BIO_CONFIG: undefined,
+      BIO_PUBLIC: undefined,
+      BIO_OUTPUT: undefined,
+      BIO_BASE: undefined,
       ...environment,
     },
   })
@@ -137,8 +137,8 @@ test("publishes output-path and post-count for a configured output", async () =>
   buildEngine()
   const workspace = await workspaceCopy()
   const { outputs, result } = runAction(workspace, {
-    SAOS_OUTPUT: "site",
-    SAOS_BASE: "/journal/",
+    BIO_OUTPUT: "site",
+    BIO_BASE: "/journal/",
   })
 
   assert.equal(result.status, 0, result.stderr)
@@ -178,12 +178,12 @@ test("reads the content, config and public paths a workflow passes", async () =>
   // that ignored the passed value would still build, from the wrong
   // directory, which is what happened before this test existed.
   buildEngine()
-  const output = await fs.mkdtemp(path.join(os.tmpdir(), "saos-paths-"))
+  const output = await fs.mkdtemp(path.join(os.tmpdir(), "bio-paths-"))
   const { outputs, result } = runAction(repositoryRoot, {
-    SAOS_CONFIG: "examples/basic/saos.config.mjs",
-    SAOS_CONTENT: "examples/basic/content/blog",
-    SAOS_OUTPUT: output,
-    SAOS_PUBLIC: "examples/basic/static",
+    BIO_CONFIG: "examples/basic/bio.config.mjs",
+    BIO_CONTENT: "examples/basic/content/blog",
+    BIO_OUTPUT: output,
+    BIO_PUBLIC: "examples/basic/static",
   })
 
   assert.equal(result.status, 0, result.stderr)
@@ -244,9 +244,9 @@ test(
     const bundled = await workspaceCopy()
 
     const first = runAction(compiled, {
-      SAOS_OUTPUT: "site",
-      SAOS_BASE: "/journal/",
-      SAOS_ACTION_ENTRY: path.join(
+      BIO_OUTPUT: "site",
+      BIO_BASE: "/journal/",
+      BIO_ACTION_ENTRY: path.join(
         repositoryRoot,
         "dist",
         "engine",
@@ -255,9 +255,9 @@ test(
       ),
     })
     const second = runAction(bundled, {
-      SAOS_OUTPUT: "site",
-      SAOS_BASE: "/journal/",
-      SAOS_ACTION_ENTRY: path.join(
+      BIO_OUTPUT: "site",
+      BIO_BASE: "/journal/",
+      BIO_ACTION_ENTRY: path.join(
         repositoryRoot,
         "dist",
         "action",
@@ -288,14 +288,14 @@ test("declares the published action contract", async () => {
     await fs.readFile(path.join(repositoryRoot, "action.yml"), "utf8"),
   )
 
-  assert.equal(metadata.name, "SAOS Blog")
+  assert.equal(metadata.name, "bio")
   assert.equal(metadata.runs.using, "composite")
 
   // The inputs a workflow already passes, with the defaults it already relies
   // on. The engine changed; none of these did.
   const inputs = {
     base: "",
-    config: "saos.config.mjs",
+    config: "bio.config.mjs",
     content: "content/blog",
     output: "dist",
     public: "static",

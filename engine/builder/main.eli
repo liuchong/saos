@@ -3,7 +3,7 @@
 ;; Options come from argv and go to the shared orchestration. The Action entry
 ;; point is a different front end over the same code.
 
-(module saos.builder.main
+(module bio.builder.main
   (import "node:path" :as Path)
   (import "../support/host.eli" truthy?)
   (import "./build.eli" build-workspace default-engine-root)
@@ -38,15 +38,15 @@
                               :workspace workspace
                               :engineRoot (option-value "--engine-root" (default-engine-root))
                               :content (option-value "--content" "content/blog")
-                              :config (option-value "--config" "saos.config.mjs")
+                              :config (option-value "--config" "bio.config.mjs")
                               :public (option-value "--public" "static")
                               :output (option-value "--output" "dist")
                               :base (option-value "--base" "")
                               :modelOut (option-value "--model-out" "")
                               :modelOnly (if (flag? "--model-only") t false))))))
       (if (flag? "--model-only")
-          (print (str "SAOS model: " (get result :postCount) " post(s)"))
-        (print (str "SAOS built "
+          (print (str "bio model: " (get result :postCount) " post(s)"))
+        (print (str "bio built "
                     (get result :postCount)
                     " post(s) into "
                     (Path/relative workspace (get result :outputDir)))))))

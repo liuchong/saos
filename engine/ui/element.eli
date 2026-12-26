@@ -8,7 +8,7 @@
 ;; React stays an ordinary dependency. Nothing here is privileged by the
 ;; compiler; these are calls into `react/jsx-runtime`, the automatic runtime.
 
-(module saos.ui.element
+(module bio.ui.element
   (import "react/jsx-runtime" jsx jsxs Fragment)
   (import "../support/host.eli" array?)
 

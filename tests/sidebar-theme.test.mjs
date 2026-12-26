@@ -53,7 +53,7 @@ const compileEngine = () => {
 }
 
 const createFixtureWorkspace = async (configSource, customCss = null) => {
-  const workspace = await fs.mkdtemp(path.join(os.tmpdir(), "saos-st-ws-"))
+  const workspace = await fs.mkdtemp(path.join(os.tmpdir(), "bio-st-ws-"))
   const blogDir = path.join(workspace, "content", "blog")
 
   await fs.mkdir(path.join(blogDir, "first-post"), { recursive: true })
@@ -143,9 +143,9 @@ Hello from the sixth post.
     await fs.writeFile(path.join(workspace, "custom-theme.css"), customCss)
   }
 
-  await fs.writeFile(path.join(workspace, "saos.config.mjs"), configSource)
+  await fs.writeFile(path.join(workspace, "bio.config.mjs"), configSource)
 
-  const output = await fs.mkdtemp(path.join(os.tmpdir(), "saos-st-out-"))
+  const output = await fs.mkdtemp(path.join(os.tmpdir(), "bio-st-out-"))
   const run = spawnSync(
     process.execPath,
     [
@@ -213,7 +213,7 @@ test("multi-section sidebar, 10 built-in themes, custom tokens/cssFile, and Them
         limit: 1,
         moreLabel: false,
         items: [
-          { label: "SAOS Engine", href: "https://github.com/liuchong/saos", description: "Static blog engine" },
+          { label: "bio Engine", href: "https://github.com/liuchong/bio", description: "Static blog engine" },
           { label: "Hidden Bookmark", href: "https://example.com/hidden" },
         ],
       },
@@ -260,7 +260,7 @@ test("multi-section sidebar, 10 built-in themes, custom tokens/cssFile, and Them
   },
 }
 `,
-    `:root { --saos-custom-css-loaded: "yes"; }`,
+    `:root { --bio-custom-css-loaded: "yes"; }`,
   )
 
   const [rightDividerWorkspace, leftBorderlessWorkspace, disabledWorkspace] =
@@ -309,9 +309,9 @@ test("multi-section sidebar, 10 built-in themes, custom tokens/cssFile, and Them
       "utf8",
     )
     assert.match(html, /data-theme="paper"/)
-    assert.match(html, /<style data-saos-theme="custom">/)
+    assert.match(html, /<style data-bio-theme="custom">/)
     assert.match(html, /--maxWidth-wrapper: 44rem/)
-    assert.match(html, /--saos-custom-css-loaded/)
+    assert.match(html, /--bio-custom-css-loaded/)
     assert.doesNotMatch(html, /data-sidebar-position=/)
     assert.doesNotMatch(html, /data-sidebar-divider=/)
 
@@ -320,7 +320,7 @@ test("multi-section sidebar, 10 built-in themes, custom tokens/cssFile, and Them
       "utf8",
     )
     assert.doesNotMatch(disabledHtml, /data-theme=/)
-    assert.doesNotMatch(disabledHtml, /data-saos-theme=/)
+    assert.doesNotMatch(disabledHtml, /data-bio-theme=/)
     assert.doesNotMatch(disabledHtml, /site-sidebar/)
     assert.doesNotMatch(disabledHtml, /theme-switcher/)
 
@@ -398,7 +398,7 @@ test("multi-section sidebar, 10 built-in themes, custom tokens/cssFile, and Them
       return {
         theme: document.documentElement.getAttribute("data-theme"),
         customMarker: rootStyles
-          .getPropertyValue("--saos-custom-css-loaded")
+          .getPropertyValue("--bio-custom-css-loaded")
           .trim(),
         asideLeft: asideBox.left,
         mainLeft: mainBox.left,
@@ -415,7 +415,7 @@ test("multi-section sidebar, 10 built-in themes, custom tokens/cssFile, and Them
       ["Bookmarks", "Latest Writing", "Personal Projects", "Resources"],
     )
     assert.equal(sidebarState.sections[0].linkButtons.length, 1)
-    assert.equal(sidebarState.sections[0].linkButtons[0].label, "SAOS Engine")
+    assert.equal(sidebarState.sections[0].linkButtons[0].label, "bio Engine")
     assert.equal(sidebarState.sections[0].linkButtons[0].target, "_blank")
     assert.equal(sidebarState.sections[0].linkButtons[0].rel, "noreferrer")
     assert.equal(sidebarState.sections[0].moreButton, null)
@@ -480,7 +480,7 @@ test("multi-section sidebar, 10 built-in themes, custom tokens/cssFile, and Them
     const switcherControls = await page.evaluate(() => ({
       hasLabel: Boolean(document.querySelector(".theme-switcher-label")),
       selectAriaLabel: document
-        .querySelector("#saos-theme-select")
+        .querySelector("#bio-theme-select")
         ?.getAttribute("aria-label"),
     }))
     assert.deepEqual(switcherControls, {
@@ -500,7 +500,7 @@ test("multi-section sidebar, 10 built-in themes, custom tokens/cssFile, and Them
       )
       return {
         attr: document.documentElement.getAttribute("data-sidebar-hidden"),
-        storage: localStorage.getItem("saos-sidebar-hidden"),
+        storage: localStorage.getItem("bio-sidebar-hidden"),
         visibility: asideStyles.visibility,
         opacity: asideStyles.opacity,
         wrapperWidthAfter: document
@@ -556,7 +556,7 @@ test("multi-section sidebar, 10 built-in themes, custom tokens/cssFile, and Them
     const backgrounds = new Map()
     const autoLayouts = new Map()
     for (const theme of builtinThemes) {
-      await page.selectOption("#saos-theme-select", theme)
+      await page.selectOption("#bio-theme-select", theme)
       const visual = await page.evaluate(() => {
         const aside = document.querySelector(".site-sidebar")
         const main = document.querySelector("main")
@@ -600,7 +600,7 @@ test("multi-section sidebar, 10 built-in themes, custom tokens/cssFile, and Them
 
     // Check mobile collapse (< 56rem) on both left-affinity (classic) and right-affinity (paper) themes.
     for (const mobileTheme of ["classic", "paper"]) {
-      await page.selectOption("#saos-theme-select", mobileTheme)
+      await page.selectOption("#bio-theme-select", mobileTheme)
       await page.setViewportSize({ width: 375, height: 800 })
       const mobileBoxes = await page.evaluate(() => ({
         mainBottom: document.querySelector("main").getBoundingClientRect()
@@ -614,12 +614,12 @@ test("multi-section sidebar, 10 built-in themes, custom tokens/cssFile, and Them
     await page.setViewportSize({ width: 1280, height: 800 })
 
     // Switch to brutalist, reload, and verify localStorage persistence.
-    await page.selectOption("#saos-theme-select", "brutalist")
+    await page.selectOption("#bio-theme-select", "brutalist")
     await page.reload({ waitUntil: "networkidle" })
     const persisted = await page.evaluate(() => ({
       attr: document.documentElement.getAttribute("data-theme"),
-      selected: document.querySelector("#saos-theme-select")?.value,
-      storage: localStorage.getItem("saos-theme"),
+      selected: document.querySelector("#bio-theme-select")?.value,
+      storage: localStorage.getItem("bio-theme"),
     }))
     assert.deepEqual(persisted, {
       attr: "brutalist",
@@ -865,8 +865,8 @@ test("sidebar auto-hide inactivity timeout, edge-swipe reveal, defaultHidden, di
       opacity: "1",
     })
 
-    // Park cursor inside #saos-sidebar and keep it completely motionless past the 1200ms timeout -> never hides.
-    const box = await page.locator("#saos-sidebar").boundingBox()
+    // Park cursor inside #bio-sidebar and keep it completely motionless past the 1200ms timeout -> never hides.
+    const box = await page.locator("#bio-sidebar").boundingBox()
     assert.ok(box && box.width > 100)
     await page.mouse.move(box.x + 40, box.y + 40)
     await page.waitForTimeout(1600)
@@ -892,7 +892,7 @@ test("sidebar auto-hide inactivity timeout, edge-swipe reveal, defaultHidden, di
     )
 
     // Switch to right-affinity theme (paper): verify toggle flips right, tooltip mirrors, and right corridor reveals.
-    await page.selectOption("#saos-theme-select", "paper")
+    await page.selectOption("#bio-theme-select", "paper")
     await page.waitForTimeout(450)
     const paperHiddenState = await page.evaluate(() => {
       const toggle = document.querySelector(".sidebar-toggle")
@@ -957,10 +957,10 @@ test("sidebar auto-hide inactivity timeout, edge-swipe reveal, defaultHidden, di
     )
 
     // 3. Tall sidebar scrolls independently on wheel without scrolling <main>, and bottom items fit inside viewport at scrollY=0.
-    const sidebarBox = await page.locator("#saos-sidebar").boundingBox()
+    const sidebarBox = await page.locator("#bio-sidebar").boundingBox()
     assert.ok(sidebarBox && sidebarBox.width > 100)
     const preWheel = await page.evaluate(() => {
-      const aside = document.querySelector("#saos-sidebar")
+      const aside = document.querySelector("#bio-sidebar")
       return {
         scrollHeight: aside.scrollHeight,
         clientHeight: aside.clientHeight,
@@ -980,7 +980,7 @@ test("sidebar auto-hide inactivity timeout, edge-swipe reveal, defaultHidden, di
     await page.mouse.wheel(0, 320)
     await page.waitForTimeout(150)
     const afterSidebarWheel = await page.evaluate(() => ({
-      asideScrollTop: document.querySelector("#saos-sidebar").scrollTop,
+      asideScrollTop: document.querySelector("#bio-sidebar").scrollTop,
       windowScrollY: window.scrollY,
       hidden: document.documentElement.getAttribute("data-sidebar-hidden"),
     }))
@@ -992,7 +992,7 @@ test("sidebar auto-hide inactivity timeout, edge-swipe reveal, defaultHidden, di
     await page.waitForTimeout(150)
     const afterSidebarBottom = await page.evaluate(() => {
       const links = document.querySelectorAll(
-        "#saos-sidebar .sidebar-link-button",
+        "#bio-sidebar .sidebar-link-button",
       )
       const lastLink = links[links.length - 1]
       return {
