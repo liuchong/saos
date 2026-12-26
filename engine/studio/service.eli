@@ -80,7 +80,7 @@
               ((= path "/api/tree")
                 (let ((snapshot (await (tree token repo branch))))
                   (js-object :head (get snapshot :head) :paths (get snapshot :paths)
-                             :repo repo :branch branch)))
+                             :repo repo :branch branch :versions (get snapshot :versions))))
               ((= path "/api/open") (await (open-article token repo input)))
               ((= path "/api/pages") (await (pages token repo input)))
               ((= path "/api/deployments") (await (deployments token repo branch (or (get env :BIO_WORKFLOW) "publish.yml"))))

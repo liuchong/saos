@@ -28,6 +28,17 @@ the current preset and three colors for the navigation bar. Local appearance
 works offline. Repository and Pages changes require a connection.
 Use the browser app for Markdown downloads.
 
+## Optional public library
+
+Set `BIO_PUBLIC_REPOSITORY` to a public GitHub repository such as
+`octo/writing` before building. `BIO_BRANCH` defaults to `site`. The build
+reads a public directory snapshot from GitHub and packages paths and file
+versions only. The phone can then download one article or sync the full
+library without a computer using anonymous GitHub requests. These requests
+are subject to GitHub rate limits. Publishing and private repositories
+still require the publishing service. Without this option the APK starts
+with local drafts only.
+
 ## Publish over USB
 
 Start [bio](studio.md) on your trusted computer with `BIO_PORT=45863`, the

@@ -65,6 +65,25 @@ Existing front matter fields are retained as data, not as YAML formatting.
 Hiding an existing article only excludes its body from generated pages. Files,
 history and attachments in a public repository remain public.
 
+## Download articles and review edits
+
+Opening **文章** lists repository paths. Dim rows marked **未下载** fetch
+their Markdown or MDX on first open. **刷新目录** refreshes file versions.
+**同步全部文章** caches missing or changed originals for offline reading.
+It supports stopping between files and retrying failures. Images hosted
+outside the document and executable MDX components are excluded. Cached
+originals and working drafts use separate IndexedDB stores. Use a private
+browser profile because local copies remain available after logout.
+
+**已修改** tracks edits independently of **已存本机**. For an existing post,
+**待发表** opens review before submission. **对比** shows the original and local
+values of changed fields and the changed span of Markdown. **还原原文** needs
+confirmation and discards local changes and pending attachments. It never
+writes to the repository. When both versions change, the working copy and
+its starting revision survive. Copy any edits you want to keep before
+restoring and reopening the newer repository version. Use **核对原文** on
+an older local copy that has no saved original.
+
 ## Connect your site
 
 1. Use a content repository configured with the [Pages workflow](../README.md#use-it).

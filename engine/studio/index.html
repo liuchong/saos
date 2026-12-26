@@ -16,13 +16,23 @@
 <button id="finish" hidden>完成</button><button id="toggle">编辑</button>
 <button id="publish" class="primary" hidden>发布</button></header>
 <div id="progress">
+<div class="line" id="statusLine">
 <div id="record" role="status"></div>
+<div id="actions"><button id="verify" hidden>核对原文</button><button id="compare" hidden>对比</button><button id="pending" class="primary" hidden>待发表</button></div>
+</div>
 <section id="receipt" role="status" hidden><strong id="outcome"></strong>
 <a id="live" hidden target="_blank" rel="noopener noreferrer">查看线上文章 ↗</a>
 <a id="log" hidden target="_blank" rel="noopener noreferrer">查看记录 ↗</a>
 <button id="retry" hidden>重新查询</button></section>
 </div>
 <dialog id="drawer" aria-label="文章列表"></dialog>
+<dialog id="changes">
+<h2>对比修改</h2>
+<small>原文与本机版本 · 仅显示有变化的部分</small>
+<p id="conflict" hidden>仓库已有新版。这里对比的是你开始编辑时的原文，本机修改仍然保留。</p>
+<div id="differences"></div>
+<form method="dialog"><button value="close">关闭</button><button type="button" id="revert">还原原文</button></form>
+</dialog>
 <div id="workspace">
 <aside id="sidebar">
 <div class="line"><strong>文章</strong><button id="closeLibrary" autofocus>关闭</button></div>
@@ -32,7 +42,9 @@
 <div id="cloud" hidden><button id="download">下载草稿</button> <button id="upload">同步草稿</button></div>
 
 <h3>本机文章</h3><nav id="drafts"></nav>
-<div class="line"><h3>仓库文章</h3><button id="refresh">刷新</button></div>
+<div class="line"><h3>仓库文章</h3><button id="refresh">刷新目录</button></div>
+<button id="syncAll" hidden>同步全部文章</button>
+<p id="syncStatus" role="status"></p>
 <nav id="posts"></nav>
 </aside>
 <main id="editor" inert>

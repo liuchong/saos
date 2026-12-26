@@ -13,7 +13,9 @@
     (let ((receipt (get d :receipt)))
       (cond
         ((not (get d :existing)) "新文章 · 未发表")
-        ((not receipt) (if (get d :hiddenPost) "旧文章 · 仓库隐藏" "旧文章 · 待核对"))
+        ((not receipt) (cond ((get d :hiddenPost) "旧文章 · 仓库隐藏")
+                             ((get d :baseline) "仓库文章 · 上线待确认")
+                             (t "旧文章 · 待核对")))
         ((= (get receipt :state) "已上线") (if (get receipt :hiddenPost) "旧文章 · 已隐藏" "已发表"))
         ((get d :wasLive) "已发表 · 更新待确认")
         (t "仓库文章 · 上线待确认"))))

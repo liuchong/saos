@@ -3,6 +3,8 @@
   (import "node:fs" readFileSync writeFileSync mkdirSync copyFileSync rmSync)
   (import "node:path" :as Path)
   (import "vite" build)
+  (import "../studio/catalog.eli" public-catalog)
+  (import "node:buffer" Buffer)
   (defconst env (js* "process.env"))
   (defconst out (Path/resolve "dist/android"))
   (defun output (name) (Path/join out name))
@@ -27,11 +29,14 @@
                       :build (js-object :write false :lib (js-object :entry
                         (Path/resolve "dist/engine/studio/client.mjs") :formats (js-array "es")))))))
              (chunk (js-nth 0 (get (js-nth 0 result) :output)))
-             (html (readFileSync "engine/studio/index.html" "utf8")))
+             (html (readFileSync "engine/studio/index.html" "utf8"))
+             (repo (get env :BIO_PUBLIC_REPOSITORY))
+             (seed (if repo (js-call (js-call Buffer :from (js-call (js* "JSON") :stringify
+                            (await (public-catalog repo (or (get env :BIO_BRANCH) "site"))))) :toString "base64") "")))
         (writeFileSync (output "assets/client.js") (get chunk :code))
         (writeFileSync (output "assets/index.html")
           (js-call (js-call (js-call html :replace "<body>" (lambda ()
-            (str "<body data-android data-home=\"" (js-call (get site :href) :replaceAll "&" "&amp;") "\">"))) :replace
+            (str "<body data-android data-catalog=\"" seed "\" data-home=\"" (js-call (get site :href) :replaceAll "&" "&amp;") "\">"))) :replace
              "<link rel=\"manifest\" href=\"/app.webmanifest\">" "") :replace
              "<button id=\"export\"" "<button hidden id=\"export\"")))
       (copyFileSync "engine/studio/icon.svg" (output "assets/icon.svg"))

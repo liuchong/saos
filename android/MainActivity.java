@@ -105,6 +105,8 @@ public final class MainActivity extends Activity {
             @Override public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
                 String url = request.getUrl().toString();
                 if (connected && "POST".equals(request.getMethod()) && url.startsWith(EDITOR + "api/")) return null;
+                if (!request.isForMainFrame() && "GET".equals(request.getMethod()) &&
+                    url.startsWith("https://api.github.com/repos/")) return null;
                 try {
                     String name, type;
                     if (url.equals(EDITOR) || url.equals(EDITOR + "?connected")) {
@@ -117,7 +119,7 @@ public final class MainActivity extends Activity {
                         name = "icon.svg"; type = "image/svg+xml";
                     } else throw new FileNotFoundException();
                     return new WebResourceResponse(type, "UTF-8", 200, "OK", Collections.singletonMap(
-                        "Content-Security-Policy", "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'"),
+                        "Content-Security-Policy", "default-src 'self'; connect-src 'self' https://api.github.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'"),
                         getAssets().open(name));
                 } catch (IOException ignored) {
                     return new WebResourceResponse("text/plain", "UTF-8", 403, "Forbidden", null, null);
